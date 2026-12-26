@@ -1,0 +1,7 @@
+*.sqlite*
+preview*.png
+node_modules/
+.env
+public/
+.env.*
+*.log

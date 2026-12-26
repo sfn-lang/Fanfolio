@@ -1,0 +1,212 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fanfolio · 我的2026年度听歌大赏</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#14151a;background:#eff1f6;font:15px/1.5 Arial,"Microsoft YaHei",sans-serif}header,main{max-width:1100px;margin:auto;padding:18px 26px}header,.line{display:flex;align-items:center;gap:10px;justify-content:space-between}header{border-bottom:1px solid #ccd0dd}strong{font:bold italic 31px Arial;letter-spacing:-2px}strong:before{content:"";display:inline-block;background:radial-gradient(circle,#fff 8%,#2847fc 9% 30%,#111 31%);width:26px;height:26px;border-radius:50%;margin-right:7px;vertical-align:-2px}
+main{display:grid;grid-template-columns:1.15fr 1fr;gap:6%;align-items:start;padding-top:28px}section,aside{min-width:0}#paper{position:relative;box-shadow:0 9px 30px #1a28521a}canvas{width:100%;height:auto;display:block}#slots{position:absolute;inset:13.8% 4% 6.2%;display:grid;grid-template-columns:repeat(3,1fr)}
+button,input,select{font:inherit;color:inherit;border:1px solid #c5cad8;background:white;padding:10px 12px;border-radius:9px;min-width:0}button{cursor:pointer}button:hover{border-color:#2847fc;color:#2847fc}button:focus-visible,input:focus,select:focus{outline:3px solid #829aff}button:disabled{opacity:.5;cursor:default}#slots button{padding:0;border:0;border-radius:0;background:none}#slots button:hover,#slots .on{box-shadow:inset 0 0 0 4px #2847fc}small,p,summary{color:#50586e;font-size:13px}p{margin:9px 0}h1{font-size:25px;margin:0 0 12px}h2{font-size:15px;margin:16px 0 8px}.primary{color:white;background:#2847fc;border-color:#2847fc;font-weight:bold}.primary:hover{background:#1730c8;color:white}.line>*{flex:auto}.line{margin:9px 0}.line button,.line select{flex:none}#save{flex:1}input{width:100%}#list{max-height:292px;overflow:auto;background:white;border-radius:10px}#list button{display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid #ebedf3;border-radius:0;gap:11px;overflow-wrap:anywhere}#list img{width:46px;height:46px;object-fit:cover}#list span{flex:1}#list small{display:block}#list button:after{content:"+";font-size:22px;color:#2847fc}summary{cursor:pointer;padding:9px 0}details{border-top:1px solid #ccd0dd;margin-top:13px}#msg{color:#1934b1;min-height:20px}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#151621;color:white;padding:12px 20px;border-radius:10px;width:max-content;max-width:94%;z-index:3}#toast:empty{display:none}
+@media(max-width:760px){main{display:block;padding:12px 14px}header{padding:10px 14px}strong{font-size:26px}#paper{max-width:390px;margin:auto}aside{margin-top:16px}h1{font-size:21px}.line{gap:6px}button,select{padding:9px;font-size:14px}input{font-size:16px}#list{max-height:250px}}
+#taste{padding:10px 0}#taste b{color:#2847fc}.rank{padding:7px 0;border-bottom:1px solid #ccd0dd;overflow-wrap:anywhere}.rank div{font-size:13px;padding:5px;background:linear-gradient(to right,#dbe4ff var(--w),transparent var(--w));margin:3px 0}
+@media(max-width:760px){#progress{position:sticky;top:0;background:#eff1f6;padding:7px 0;z-index:2}#list button{min-height:60px}#quick{display:flex!important;gap:8px}#quick button{flex:1}#list{overscroll-behavior:contain}#form{scroll-margin-top:70px}}
+@media(max-width:760px){
+.line{flex-wrap:wrap}.line input{flex:1 1 0}.line select{flex:1 1 28%}
+button,input,select,summary{min-height:44px}
+#current,#taste,#report{overflow-wrap:anywhere}
+#current{flex:1;min-width:0}
+#list{max-height:min(40dvh,300px)}
+#toast{bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+}
+</style>
+<header><strong>Fanfolio</strong><button id="demo">看看示例</button></header>
+<main><section><div id="paper"><canvas width="2400" height="3000" aria-label="年度音乐海报预览"></canvas><div id="slots"></div></div>
+<div class="line"><button class="primary" id="save">保存高清 PNG</button><button id="send">分享图片</button><button id="copy">复制图片</button></div>
+<p id="hint"></p></section>
+<aside><h1 id="heading">我的2026年度听歌大赏</h1>
+<label class="line" style="white-space:nowrap">填表人：<input id="by" maxlength="24" placeholder="——" autocomplete="off"></label>
+<div class="line"><select id="kind" aria-label="题目"><option>年度专辑</option><option>年度歌曲</option><option>追星瞬间</option></select><select id="size" aria-label="格数"><option value="9">九宫格</option><option value="12">十二宫格</option></select><select id="look" aria-label="版式"><option>白底黑框</option><option>蓝调画册</option></select></div>
+<div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="del">移除</button></div>
+<form class="line" id="form"><input type="search" aria-label="搜索" id="q" placeholder="输入艺人、专辑或歌曲"><button class="primary" id="go">全球搜索</button></form>
+<p id="msg" role="status"></p><div id="list"></div>
+<div class="line"><button id="upload">批量选图</button><button id="custom">用输入文字填入</button><button id="undo">撤销</button></div>
+<div id="quick" style="display:none"><button onclick="document.querySelector('header').scrollIntoView()">查看海报</button><button onclick="$('save').click()">保存 PNG</button></div>
+<h2>我的选曲偏好</h2><div id="taste"></div>
+<input id="file"  type="file" accept="image/*" multiple hidden>
+<p>也可以直接粘贴图片。照片仅在本机处理，刷新前请保存成品。</p>
+<details><summary>更多设置</summary><div class="line"><input id="title" value="我的2026年度听歌大赏" list="titles" maxlength="28" aria-label="标题"><input style="width:32%" id="year" value="2026" maxlength="6" aria-label="年份"></div><datalist id="titles"><option value="我的2026年度听歌大赏"><option value="这一年，我听过的专辑"><option value="我的私人音乐奖"><option value="My Music Awards"></datalist><label>当前格题目<input id="label" maxlength="22" aria-label="当前题目"></label><div class="line"><button id="left">前移一格</button><button id="right">后移一格</button><button id="clear">清空作品</button></div></details>
+<details open><summary>邀请朋友填同款</summary><p>链接只包含题目、版式和标题。导出模板文件后，朋友也可以在本地导入。</p><div class="line"><button id="link">复制同款链接</button><button id="tpl">保存模板</button><button id="imp">导入模板</button></div><input id="json" type="file" accept=".json" hidden></details>
+<details id="club"><summary>匿名榜单与同好匹配</summary><p id="notice">仅限 2026 年版。仅提交原题下的音乐名称与艺人，供统计和匿名对比。自定义题目、照片、署名不会提交。重复提交会覆盖本浏览器同类答卷。</p><button id="vote">同意并提交</button> <button id="withdraw">撤回</button><div id="report"></div></details>
+<p>全球搜索将关键词发送至 MusicBrainz，筛选内置曲目时也可能联网获取封面，封面来自 Cover Art Archive。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
+</aside></main><div id="toast" role="status"></div>
+<script>
+const $=s=>document.getElementById(s),c=document.querySelector('canvas'),x=c.getContext('2d'),el=t=>document.createElement(t)
+const themes=['最无法理解|一听钟情|慢慢上头|最被低估|年度最爱|最超出预期|封面最好看|年度遗珠|想失忆重听|最想听现场|最佳收录曲|最想安利','年度单曲|一听钟情|越听越上头|最被低估|最无法理解|年度惊喜|最佳前奏|最佳现场|想失忆重听|循环最多|最佳合作|深夜必听','年度神图|年度造型|年度发色|年度直拍|年度舞台|年度表情包|最心动瞬间|最想重温|年度名场面|年度见面|年度自拍|入坑瞬间'].map(a=>a.split('|'))
+const catalog=`ENHYPEN|ROMANCE : UNTOLD|XO|엔하이픈 符
+aespa|Armageddon|Supernova|에스파 吒
+IVE|IVE SWITCH|HEYA|아이브 芙
+LE SSERAFIM|CRAZY|CRAZY|르세라핌
+NewJeans|Get Up|Super Shy|뉴진스
+SEVENTEEN|FML|Super|세븐틴 次
+BLACKPINK|BORN PINK|Shut Down|블랙핑크
+BTS|Map of the Soul : 7|ON|방탄소년단 防弹少年团
+Red Velvet|Chill Kill|Chill Kill|레드벨벳
+ENHYPEN|DARK BLOOD|Bite Me|엔하이픈 符
+ENHYPEN|ORANGE BLOOD|Sweet Venom|엔하이픈 符
+Stray Kids|5-STAR|S-Class|스트레이 키즈
+TWICE|Formula of Love|Scientist|트와이스
+IU|Palette|Palette|아이유 李知恩
+NCT DREAM|Hot Sauce|Hot Sauce|엔시티 드림
+Taylor Swift|folklore|cardigan
+Taylor Swift|1989|Style
+Billie Eilish|HIT ME HARD AND SOFT|BIRDS OF A FEATHER
+Charli xcx|BRAT|360
+The Weeknd|After Hours|Blinding Lights
+周杰伦|范特西|简单爱|Jay Chou
+孙燕姿|逆光|逆光|Stefanie Sun
+宇多田ヒカル|First Love|First Love|Hikaru Utada
+藤井風|LOVE ALL SERVE ALL|まつり|Fujii Kaze`.split('\n').map((r,i)=>{let [a,t,s]=r.split('|');return {a,t,s,r,i}})
+let k=0,n=9,pos=0,labels=themes[0].slice(),picks=Array(12).fill(null),stack=[],example=false,backup,timer,seq=0,last=0
+const more=[["BORDER : DAY ONE","849d8582-3422-4d61-bfbe-9b65f4bfdc06"],["BORDER : CARNIVAL","7c47d11e-a45e-4740-856b-eb30e1df9447"],["MANIFESTO : DAY 1","75d39c4d-eaaa-467c-8d1a-4c4eab2e7f36"],["MEMORABILIA","4e219d4e-c5e0-4ed9-acec-b948c7319b37"],["DESIRE : UNLEASH","44bcb3de-486d-4520-8a51-d4a6f3ea2620"],["THE SIN : VANISH","b07a4bc8-9edc-47e9-bfd9-8d3a85d0c080"],["THE SIN : BLISS","a2851d8b-9db6-4871-ac26-31ce1192e05d"]]
+more.forEach(([t,id],i)=>catalog.push({a:'ENHYPEN',t,id,i:i+24,r:'ENHYPEN 엔하이픈 符 '+t}))
+function toast(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3300)}
+function snapshot(){return {p:picks.slice(),l:labels.slice(),pos,k,n,heading:$('title').value}}
+function remember(){stack.push(snapshot());if(stack.length>20)stack.shift()}
+function restore(v){if(v.heading)$('title').value=v.heading;picks=v.p;labels=v.l;pos=v.pos;k=v.k;n=v.n;$('kind').selectedIndex=k;$('size').value=n;render();local()}
+function card(a,t,i){
+let z=el('canvas');z.width=z.height=600;let b=z.getContext('2d'),[bg,fg]=[['#faaccb','#ac1429'],['#1b2462','#b4caff'],['#c3f34b','#142e17'],['#ff552e','#500512'],['#6ed6fc','#182091'],['#351860','#ffb2ff'],['#201e1a','#fcf5d2'],['#e3d7fa','#3124d0'],['#ffcc44','#a52e00']][i%9]
+b.fillStyle=bg;b.fillRect(0,0,600,600);b.fillStyle=b.strokeStyle=fg;b.save();b.translate(300,300)
+for(let j=0;j<28;j++){b.rotate(Math.PI/14);b.beginPath();if(i%3===0)b.ellipse(110,0,150,20,0,0,7);if(i%3===1)b.rect(48,-24,205,35);if(i%3===2){b.lineWidth=6;b.ellipse(40,0,120+j*4,63,0,0,7)}i%3===2?b.stroke():b.fill()}
+b.restore();b.fillStyle=bg;b.beginPath();b.arc(300,300,53,0,7);b.fill();b.fillStyle=fg;b.beginPath();b.arc(300,300,10,0,7);b.fill();b.font='bold 32px Arial';b.fillText(a,16,40,570);b.font='italic bold 40px Arial';b.fillText(t,16,580,570);return z}
+function entry(a,t,i,id){return {a,t,img:card(a,t,i),id,art:false}}
+function txt(t,X,Y,w,s,align='center',style='bold'){x.font=style+' '+s+'px Arial, Microsoft Yahei,sans-serif';x.textAlign=align;x.fillText(t,X,Y,w)}
+const titles=['我的2026年度听歌大赏','我的年度单曲大赏','我的年度追星回忆']
+function draw(){
+let heading=$('title').value.trim()||titles[k],year=$('year').value.trim()
+if(heading===titles[0]||heading==='我的年度听歌大赏')heading='我的'+year+'年度听歌大赏'
+document.title='Fanfolio · '+heading;$('heading').textContent=heading
+c.height=n===9?3000:3840;let h=c.height,blue=$('look').selectedIndex,ink=blue?'#f3f6ff':'#111';x.fillStyle=blue?'#213fde':'white';x.fillRect(0,0,2400,h);x.fillStyle=x.strokeStyle=ink
+const separate=year&&!heading.includes(year)
+txt(heading,96,224,separate?1590:2208,182,'left','900');if(separate)txt(year,2304,224,540,188,'right','900')
+txt('填表人：'+($('by').value.trim()||'——'),96,357,2208,83,'left','500')
+let y0=414,dy=800,slots=$('slots');slots.style.top=y0/h*100+'%';slots.style.bottom=(h-y0-dy*n/3)/h*100+'%';slots.replaceChildren()
+for(let i=0;i<n;i++){let X=96+i%3*736,Y=y0+Math.floor(i/3)*dy,r=picks[i],pad=blue?14:3
+if(!blue){x.lineWidth=6;x.strokeRect(X,Y,736,800);x.fillRect(X,Y+108,736,5)}
+txt(labels[i],X+368,Y+79,686,59)
+if(r){let w=736-2*pad,src=r.img,hh=src.height||src.naturalHeight,ww=src.width||src.naturalWidth,scale=Math.max(w/ww,684/hh);if(!r.art)x.drawImage(src,X+pad,Y+113,w,684);else x.drawImage(src,(ww-w/scale)/2,(hh-684/scale)/2,w/scale,684/scale,X+pad,Y+113,w,684);if(r.art&&r.t){x.fillStyle='#000c';x.fillRect(X+pad,Y+722,736-2*pad,75);x.fillStyle='white';txt(r.t+'  /  '+r.a,X+368,Y+775,680,42);x.fillStyle=ink}}
+else{x.globalAlpha=.17;txt('+',X+368,Y+504,300,155);x.globalAlpha=1}
+let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();pos=i;render();$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
+txt('Fanfolio',2304,h-65,480,65,'right','italic bold')
+}
+function taste(){
+let m=new Map(),total=0;for(let o of picks.slice(0,n)){if(!o?.a)continue;total++;m.set(o.a,(m.get(o.a)||0)+1)}
+let t=$('taste');t.replaceChildren()
+if(!total||example){t.textContent=example?'开始选曲后，在这里查看你最常选的艺人。':'从曲库选取作品后自动统计，仅在本机计算。';return}
+let b=el('b');b.textContent=total+' 格 · '+m.size+' 组艺人';t.append(b)
+let p=el('p');p.textContent=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a,c])=>a+' × '+c).join('  /  ');t.append(p)}
+function render(){taste();$('report').replaceChildren();draw();$('current').textContent=labels[pos];$('label').value=labels[pos];$('num').textContent=(pos+1)+'/'+n;$('del').disabled=!picks[pos];$('undo').disabled=!stack.length;$('hint').textContent=(example?'示例使用往年作品和原创字卡，点击格子开始制作。':'已填 '+picks.slice(0,n).filter(Boolean).length+' / '+n+' 格 · 点选任意格修改')+' · 2400 × '+c.height}
+function exitDemo(){if(example){example=false;$('demo').textContent='看看示例';restore({...backup,heading:$('title').value})}}
+$('demo').onclick=()=>{if(example)return exitDemo();backup=snapshot();example=true;$('demo').textContent=backup.p.some(Boolean)?'返回编辑':'开始制作';picks=Array.from({length:12},(_,i)=>entry(catalog[i].a,k===1?catalog[i].s:catalog[i].t,i));render()}
+function put(r){exitDemo();remember();picks[pos]=r;for(let j=1;j<n;j++){let m=(pos+j)%n;if(!picks[m]){pos=m;break}}render();if(matchMedia('(max-width:760px)').matches&&document.activeElement?.closest('#list')){$('q').blur();$('form').scrollIntoView({block:'start'})}}
+function item(r){let b=el('button'),img=el('img'),s=el('span'),a=el('small');img.alt='';img.src=r.img.toDataURL();s.textContent=r.t;a.textContent=r.a+' · 原创字卡';s.append(a);b.append(img,s);$('list').append(b);b.onclick=()=>put(r)
+if(!r.id)return
+a.textContent=r.a+' · 封面加载中'
+cover(r.id).then(pic=>{
+ if(!pic){a.textContent=r.a+' · 原创字卡';return}
+ r.img=pic;r.art=true;img.replaceWith(pic.cloneNode());a.textContent=r.a+' · 封面'
+ if(picks.includes(r))draw()
+})
+}
+const covers=new Map()
+function cover(id){
+ if(covers.has(id))return covers.get(id)
+ const pending=(async()=>{
+  for(const size of [500,250]){
+   const pic=new Image()
+   pic.crossOrigin='anonymous'
+   pic.referrerPolicy='no-referrer'
+   const ok=await new Promise(resolve=>{
+    const timer=setTimeout(()=>{resolve(false);pic.removeAttribute('src')},10000)
+    pic.onload=()=>{clearTimeout(timer);resolve(true)}
+    pic.onerror=()=>{clearTimeout(timer);resolve(false)}
+    pic.src='https://coverartarchive.org/release-group/'+id+'/front-'+size
+   })
+   if(ok){pic.alt='';return pic}
+  }
+  covers.delete(id)
+ })()
+ if(covers.size>=48)covers.delete(covers.keys().next().value)
+ covers.set(id,pending)
+ return pending
+}
+let searchController
+async function searchMusic(url){
+ const endpoint=new URL(url)
+ const term=endpoint.searchParams.get('query')
+ const field=endpoint.pathname.endsWith('/recording')?'recording':'releasegroup'
+ searchController?.abort()
+ const controller=searchController=new AbortController()
+ for(let attempt=0;attempt<3;attempt++){
+  if(attempt===1&&term){
+   endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:'artist:"'+term+'" OR '+field+':"'+term+'"'})
+  }
+  if(attempt===2&&term)endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:'artist:"'+term+'"'})
+  const res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])})
+  if(res.ok)return res.json()
+  const wait=Math.max(1300*(attempt+1),Number(res.headers.get('Retry-After'))*1000)
+  if(![429,502,503,504].includes(res.status)||attempt===2||!(wait<=5000))throw Error('HTTP '+res.status)
+  await new Promise(resolve=>setTimeout(resolve,wait))
+  controller.signal.throwIfAborted()
+ }
+}
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+function local(){searchController?.abort();seq++;$('list').replaceChildren();let q=norm($('q').value),v=catalog.filter(d=>(k!==1||d.s)&&norm(d.r).includes(q));$('msg').textContent=v.length?'内置选集 · 点击填入，自动跳到下一空格':'内置选集无结果，试试全球搜索或直接填入文字';for(let d of v)item(entry(d.a,k===1?d.s:d.t,d.i,q?d.id:null))}
+$('q').oninput=local
+$('form').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim();if(!q)return local();if(Date.now()-last<1150)return toast('请稍等一秒再搜索');last=Date.now();let token=++seq,song=k===1
+$('msg').textContent='正在搜索 MusicBrainz…'
+try{
+const artist=!song&&/^(enhypen|엔하이픈|符)$/i.test(q)?'95663592-1447-4579-90f7-c94733476667':null
+const data=await searchMusic(artist?
+ 'https://musicbrainz.org/ws/2/release-group?artist='+artist+'&fmt=json&limit=12&inc=artist-credits':
+ 'https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'+new URLSearchParams({query:q.replace(/[+!^~*?:{}()\[\]"/\\]/g,' ').trim()||q,fmt:'json',limit:12}));if(token!==seq)return
+let found=new Set(),out=[];for(let d of data[song?'recordings':'release-groups']){let a=(d['artist-credit']||[]).map(o=>o.name||o.artist?.name).join(' / ')||'未知艺人',id=song?d.releases?.find(v=>v['release-group']?.id)?.['release-group'].id:d.id;if(found.has(a+d.title))continue;found.add(a+d.title);out.push(entry(a,d.title,out.length,/^[a-f0-9-]{36}$/i.test(id)?id:null))}
+if(out.length){$('list').replaceChildren();out.forEach(item)}$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+' · 缺少封面时使用原创字卡':'未找到，试试原文或直接填入文字'
+}catch(err){if(token===seq){local();$('msg').textContent='MusicBrainz 暂不可用'+(err.message.startsWith('HTTP ')?'（'+err.message+'）':'')+'，已切回内置选集。请稍后重试或粘贴图片。'}}}
+$('custom').onclick=()=>{let t=$('q').value.trim();if(!t)return toast('先在搜索框输入作品名');put(entry('',t,pos))}
+$('upload').onclick=()=>$('file').click()
+async function files(fs){exitDemo();let count=0;for(let f of fs){if(count>=n)break;try{let img=await createImageBitmap(f),z=el('canvas');z.width=z.height=800;let w=Math.min(img.width,img.height);z.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-w)/2,w,w,0,0,800,800);img.close();put({img:z,art:true});count++;if(picks.slice(0,n).every(Boolean))break}catch{toast('无法读取该图片，请换用 PNG 或 JPG')}}}
+$('file').onchange=e=>{files([...e.target.files]);e.target.value=''}
+document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();files([...e.clipboardData.files])}}
+$('kind').onchange=e=>{let v=e.target.selectedIndex;exitDemo();remember();if(titles.includes($('title').value))$('title').value=titles[v];k=v;$('kind').selectedIndex=k;labels=themes[k].slice();picks=Array(12).fill(null);pos=0;render();local()}
+$('size').onchange=e=>{let v=+e.target.value;exitDemo();remember();n=v;$('size').value=n;pos=Math.min(pos,n-1);render()}
+$('label').onchange=e=>{let t=e.target.value.trim();exitDemo();remember();labels[pos]=t||themes[k][pos];render()}
+for(let id of ['by','year','title','look'])$(id).oninput=draw
+$('del').onclick=()=>{exitDemo();remember();picks[pos]=null;render()}
+$('undo').onclick=()=>{exitDemo();if(stack.length)restore(stack.pop())}
+for(let id of ['left','right'])$(id).onclick=()=>{exitDemo();remember();let j=(pos+(id==='left'?-1:1)+n)%n;[picks[pos],picks[j]]=[picks[j],picks[pos]];pos=j;render()}
+$('clear').onclick=()=>{exitDemo();remember();picks.fill(null);pos=0;render()}
+function download(blob,name){let a=el('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+const png=()=>new Promise(resolve=>c.toBlob(resolve,'image/png'))
+$('save').onclick=async()=>download(await png(),'Fanfolio.png')
+$('copy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':png()})]);toast('图片已复制')}catch{toast('浏览器未允许复制，请保存 PNG')}}
+$('send').onclick=async()=>{let f=new File([await png()],'Fanfolio.png',{type:'image/png'});try{if(!navigator.canShare?.({files:[f]}))throw Error();await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError'){download(f,f.name);toast('此设备无法直接分享，已改为下载图片')}}}
+function template(){return JSON.stringify({labels,k,n,title:$('title').value,year:$('year').value,look:$('look').selectedIndex})}
+function apply(t){try{let v=JSON.parse(t);if(![9,12].includes(v.n)||![0,1,2].includes(v.k)||!Array.isArray(v.labels)||v.labels.length!==12||!v.labels.every(l=>typeof l==='string'&&l.length<=22)||typeof v.title!=='string'||typeof v.year!=='string')throw Error()
+exitDemo();remember();$('title').value=v.title.slice(0,28);$('year').value=v.year.slice(0,6);$('look').selectedIndex=v.look===1?1:0;restore({p:Array(12).fill(null),pos:0,n:v.n,k:v.k,l:v.labels})}catch{toast('未能读取模板')}}
+$('tpl').onclick=()=>download(new Blob([template()],{type:'application/json'}),'Fanfolio.json')
+$('link').onclick=async()=>{if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))return toast('本地地址仅自己可用，请保存并发送模板文件');let u=location.href.split('#')[0]+'#'+encodeURIComponent(template());try{await navigator.clipboard.writeText(u);toast('同款链接已复制')}catch{prompt('复制同款链接',u)}}
+$('imp').onclick=()=>$('json').click()
+$('json').onchange=async e=>{let f=e.target.files[0];if(f&&f.size<10000)apply(await f.text());else toast('模板文件无效');e.target.value=''}
+if(location.hostname!=='127.0.0.1'&&location.hostname!=='localhost'){$('notice').textContent='当前版本仅本地制作。运行项目包中的服务后可邀请参与者统计、匹配。';$('vote').disabled=$('withdraw').disabled=true}
+async function submit(remove){if(!remove&&$('year').value!=='2026')return toast('统计仅开放 2026 年版');if(!remove&&(example||k===2))return toast('请先填写自己的专辑或歌曲答卷')
+let a=picks.slice(0,n).map((o,i)=>o?.a&&labels[i]===themes[k][i]?[o.a,o.t]:null)
+if(!remove&&!a.some(Boolean))return toast('至少从曲库选择一项，且保留预设题目')
+try{let r=await fetch('/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(remove?{remove}:{a,k,version:2})});if(!r.ok)throw Error();let data=await r.json(),box=$('report');box.replaceChildren()
+function line(t){let p=el('p');p.textContent=t;box.append(p)}
+if(remove)return line('已撤回本浏览器的全部答卷。')
+line(data.total+' 份答卷 · 每题前三名 · 分母为该题答卷数')
+data.top.forEach((v,i)=>{if(!v)return;let d=el('div');d.className='rank';d.textContent=themes[k][i]+(v.mine?' · 与我相同 '+v.mine+'/'+v.all:'');v.ranks.forEach((o,j)=>{let b=el('div');b.style.setProperty('--w',100*o.count/v.all+'%');b.textContent=(j+1)+'. '+o.name+'  '+o.count+'/'+v.all;d.append(b)});box.append(d)})
+line(data.match?'最接近的匿名答卷，'+data.match.same+' / '+data.match.shared+' 道共同作答题选择相同。共同选择出现在「'+data.match.idx.map(i=>themes[k][i]).join('、')+'」。':'暂未匹配到同好，至少共同填写三题且有一题相同。')
+}catch{toast('统计服务不可用，仍可保存海报')}}
+$('vote').onclick=()=>submit(false);$('withdraw').onclick=()=>submit(true)
+if(!['127.0.0.1','localhost'].includes(location.hostname))$('club').hidden=true
+render();local();if(location.hash.length>1){try{apply(decodeURIComponent(location.hash.slice(1)))}catch{toast('链接无效')}}else $('demo').click()
+</script></html>

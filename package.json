@@ -1,0 +1,15 @@
+{
+  "devDependencies": {
+    "playwright": "1.66.1"
+  },
+  "name": "fanfolio",
+  "version": "0.4.0",
+  "scripts": {
+    "test": "node test.cjs",
+    "live": "node live.cjs",
+    "build": "node build.cjs",
+    "start": "node server.cjs"
+  },
+  "private": true,
+  "license": "MIT"
+}
