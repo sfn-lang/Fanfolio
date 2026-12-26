@@ -29,3 +29,9 @@
 1. 项目代码采用 [MIT 许可证](LICENSE)。第三方封面不在授权范围内。部署前检查暂存清单，排除数据库、截图、环境变量及个人文件。
 2. 在仓库 Settings → Pages 中选择 GitHub Actions。推送 main 和拉取请求会运行离线测试和构建。仅在 Actions 中从 main 手动运行 Verify and deploy Fanfolio 才会发布 public 目录。
 3. 设置 FANFOLIO_URL 后运行 npm run live，复测同款链接和 iOS、Android 真机图片分享。公开页面隐藏本机统计。
+
+## 研究与复盘
+
+- [决策](docs/DECISIONS.md) · [反馈](docs/FEEDBACK.md) · [周复盘](docs/WEEKLY_REVIEW.md)
+- [变更日志](docs/CHANGELOG.md) · [故障记录](docs/INCIDENTS.md)
+- npm run benchmark 为模拟评测，npm run benchmark -- --live 访问真实音乐服务。评测文件和私有看板保存在忽略的 private 目录。数据与用户原始事件不得上传至公开仓库。

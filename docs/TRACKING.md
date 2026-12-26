@@ -1,0 +1,40 @@
+# 采集协议与运行手册
+
+页面加载 analytics.js，构建将仓库变量 FF_ENDPOINT 写入静态脚本，值为公开 HTTPS Worker 地址。未配置时关闭上传。业务页面只调用统一模块；Worker 仅允许 Pages 来源的 POST，校验字段、枚举、时间、版本、请求与制作 ID，D1 使用绑定参数。Origin 可伪造，不能防恶意客户端。无公开读接口。密钥只保存在部署工具的用户目录。
+
+## 权限与隐私
+
+默认关闭。在「匿名分析与反馈」允许后才生成持久随机 anonymous_id，记录当前页面，之前的行为不回填。照片、署名、联系方式、作品、搜索词、完整 URL、答卷与 IP 不进事件库。搜索词会发送给 MusicBrainz，封面请求发往 CAA 和 Internet Archive。托管方处理连接信息。Cloudflare D1 建库区域 WNAM，UTC 16:15 每日清除超过 90 日的事件。退出立即停采并 POST /delete，删除当前浏览器数据，保留两天随机 ID 防迟到重放。失败需在原浏览器重试。清除存储后无法关联旧 ID。私有导出用后删除，有删除请求时清除旧副本并重新导出。
+
+仅 sfn-lang.github.io/Fanfolio/ 生产路径可上报。开发者首次打开 [专用入口](https://sfn-lang.github.io/Fanfolio/?developer=1)，在该浏览器持久排除。换设备、隐私窗口需重开。自动化 navigator.webdriver 标为 test，本机为 development，均只保留内存调试事件。无法自动识别未标记的开发者或伪造客户端。
+
+## 字段与事件
+
+通用字段包括 name、anonymous_id、session_id（每页实例）、event_id（UUID）、creation_id（清空、导入、切换类型后重新建立）、request_id（动作关联）、timestamp（客户端 Unix 毫秒）、environment、app_version、experiment_group、device_type（宽度 760）、language（两位）、template（类别、格数、版式）、utm_source、utm_campaign。非关联 ID 为 null。
+
+|事件|触发及附加字段|
+|---|---|
+|page_view / template_view|同意后的页面或初次访问，模板重置另记模板展示|
+|create_start|退出示例、选格、正式搜索或首次填入，每次制作一次|
+|search_submit / search_result|一次逻辑查询，含重试，method、status、count、ms|
+|cover_load|一次缩略图需求，network 或 cache，最终状态和耗时|
+|asset_select / slot_fill / slot_replace|实际选入，来源及关联查询，新增或覆盖|
+|template_complete|首次填满当前格数，示例不算|
+|export_click / export_result|下载、复制、回退或示例，requested、copied、error|
+|share_start / share_result|系统或同款链接，resolved、abort、copied、manual、error|
+|referral_visit|白名单 share 落地|
+|vote_submit / match_result|仅本机投票成功与是否匹配，不含选择|
+|feedback_submit|自愿分类，不接收自由文本|
+|experiment_exposure|实际执行启用的变体，每页每项一次|
+
+来源允许 share、wechat、weibo、xiaohongshu、github、douyin、bilibili，活动允许 template、launch、beta、portfolio，其他统一 direct。示例 ?utm_source=weibo&utm_campaign=launch。
+
+## 验收与运维
+
+每批最多 15 条，每页队列最多 300，失败指数退避，连续 6 次后等待新事件、联网或重载。24 小时外不重发，400 整批丢弃。D1 以 event_id 去重。重复点击是独立动作，转化按用户去重。离线关闭、跨标签、限额或时钟误差会漏记。每日检查无结果回报请求、异常峰值、字段拒绝和跨日偏差。禁止把未回报判定为失败。
+
+使用 Node 24、Chrome 和 Wrangler 4。部署配置保留在本机忽略的 wrangler.jsonc，入口 analytics/worker.mjs，绑定 DB，建表 analytics/schema.sql，每日 cron 15 16 * * *。更新后执行 wrangler deploy，Pages 通过 main 手动部署。新增版本需先调整服务端版本白名单。
+
+在私有电脑建立 private 目录，执行 wrangler d1 export fanfolio-events --remote --output private/export.sql，再执行 npm run report -- private/export.sql 2026-12-26。可追加组号 A0 或 A1，只看该组首次曝光之后事件。输出 dashboard.html、metrics.csv、events.ndjson。只读取本人从 D1 导出的可信 SQL。勿分享原始数据和临时导出链接。故障时清空 FF_ENDPOINT 并重新部署，保留删除接口。
+
+复用配置时将 analytics/wrangler.example.json 复制到项目根目录的 wrangler.jsonc，替换自有 D1 ID。部署到其他域名需同步修改来源白名单、前端环境判断和构建地址校验。npm test 含隔离的模拟生产验收，检查未授权不发事件、重试保持 ID、删除、开发者排除和报表样本。测试不写入线上 D1。

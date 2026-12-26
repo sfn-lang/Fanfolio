@@ -5,11 +5,12 @@
   "name": "fanfolio",
   "version": "0.4.1",
   "scripts": {
-    "test": "node test.cjs && node analytics/test.mjs",
+    "test": "node test.cjs && node analytics/test.mjs && node analytics/consent.test.mjs",
     "live": "node live.cjs",
     "build": "node build.cjs",
     "start": "node server.cjs",
-    "report": "node analytics/report.mjs"
+    "report": "node analytics/report.mjs",
+    "benchmark": "node analytics/benchmark.cjs"
   },
   "private": true,
   "license": "MIT"
