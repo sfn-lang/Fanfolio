@@ -36,7 +36,11 @@ main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 <details open><summary>邀请朋友填同款</summary><p>链接只包含题目、版式和标题。导出模板文件后，朋友也可以在本地导入。</p><div class="line"><button id="link">复制同款链接</button><button id="tpl">保存模板</button><button id="imp">导入模板</button></div><input id="json" type="file" accept=".json" hidden></details>
 <details id="club"><summary>匿名榜单与同好匹配</summary><p id="notice">仅限 2026 年版。仅提交原题下的音乐名称与艺人，供统计和匿名对比。自定义题目、照片、署名不会提交。重复提交会覆盖本浏览器同类答卷。</p><button id="vote">同意并提交</button> <button id="withdraw">撤回</button><div id="report"></div></details>
 <p>全球搜索将关键词发送至 MusicBrainz，筛选内置曲目时也可能联网获取封面，封面来自 Cover Art Archive。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
-</aside></main><div id="toast" role="status"></div>
+<details><summary>匿名分析与反馈</summary>
+<p>自愿参与，不影响制作。允许后，Fanfolio 通过 Cloudflare（数据库位于北美西部）处理随机浏览器标识、操作事件、耗时、渠道、语言和设备类别，分析制作流程并改进搜索。网络服务商可处理连接 IP。事件保留约 90 天，删除后保留两天随机标识防止重传，本地待发送记录最长重试 24 小时。不上传照片、填表人、关键词或联系方式到分析服务。公开榜单另行授权。清除浏览器数据后无法找回删除凭据。</p>
+<p id="privacyNote" role="status"></p><button id="allow">允许匿名分析</button> <button id="forget">退出并删除数据</button>
+<div class="line"><select id="category" aria-label="反馈分类"><option value="search">搜索问题</option><option value="cover">封面问题</option><option value="export">导出问题</option><option value="layout">排版问题</option><option value="positive">喜欢这个工具</option></select><button id="feedback">提交匿名反馈</button></div></details></aside></main><div id="toast" role="status"></div>
+<script src="analytics.js"></script>
 <script>
 const $=s=>document.getElementById(s),c=document.querySelector('canvas'),x=c.getContext('2d'),el=t=>document.createElement(t)
 const themes=['最无法理解|一听钟情|慢慢上头|最被低估|年度最爱|最超出预期|封面最好看|年度遗珠|想失忆重听|最想听现场|最佳收录曲|最想安利','年度单曲|一听钟情|越听越上头|最被低估|最无法理解|年度惊喜|最佳前奏|最佳现场|想失忆重听|循环最多|最佳合作|深夜必听','年度神图|年度造型|年度发色|年度直拍|年度舞台|年度表情包|最心动瞬间|最想重温|年度名场面|年度见面|年度自拍|入坑瞬间'].map(a=>a.split('|'))
@@ -93,7 +97,7 @@ if(!blue){x.lineWidth=6;x.strokeRect(X,Y,736,800);x.fillRect(X,Y+108,736,5)}
 txt(labels[i],X+368,Y+79,686,59)
 if(r){let w=736-2*pad,src=r.img,hh=src.height||src.naturalHeight,ww=src.width||src.naturalWidth,scale=Math.max(w/ww,684/hh);if(!r.art)x.drawImage(src,X+pad,Y+113,w,684);else x.drawImage(src,(ww-w/scale)/2,(hh-684/scale)/2,w/scale,684/scale,X+pad,Y+113,w,684);if(r.art&&r.t){x.fillStyle='#000c';x.fillRect(X+pad,Y+722,736-2*pad,75);x.fillStyle='white';txt(r.t+'  /  '+r.a,X+368,Y+775,680,42);x.fillStyle=ink}}
 else{x.globalAlpha=.17;txt('+',X+368,Y+504,300,155);x.globalAlpha=1}
-let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();pos=i;render();$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
+let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();analytics.start();pos=i;render();$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
 txt('Fanfolio',2304,h-65,480,65,'right','italic bold')
 }
 function taste(){
@@ -104,18 +108,19 @@ let b=el('b');b.textContent=total+' 格 · '+m.size+' 组艺人';t.append(b)
 let p=el('p');p.textContent=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a,c])=>a+' × '+c).join('  /  ');t.append(p)}
 function render(){taste();$('report').replaceChildren();draw();$('current').textContent=labels[pos];$('label').value=labels[pos];$('num').textContent=(pos+1)+'/'+n;$('del').disabled=!picks[pos];$('undo').disabled=!stack.length;$('hint').textContent=(example?'示例使用往年作品和原创字卡，点击格子开始制作。':'已填 '+picks.slice(0,n).filter(Boolean).length+' / '+n+' 格 · 点选任意格修改')+' · 2400 × '+c.height}
 function exitDemo(){if(example){example=false;$('demo').textContent='看看示例';restore({...backup,heading:$('title').value})}}
-$('demo').onclick=()=>{if(example)return exitDemo();backup=snapshot();example=true;$('demo').textContent=backup.p.some(Boolean)?'返回编辑':'开始制作';picks=Array.from({length:12},(_,i)=>entry(catalog[i].a,k===1?catalog[i].s:catalog[i].t,i));render()}
-function put(r){exitDemo();remember();picks[pos]=r;for(let j=1;j<n;j++){let m=(pos+j)%n;if(!picks[m]){pos=m;break}}render();if(matchMedia('(max-width:760px)').matches&&document.activeElement?.closest('#list')){$('q').blur();$('form').scrollIntoView({block:'start'})}}
+$('demo').onclick=()=>{if(example){exitDemo();analytics.start();return};backup=snapshot();example=true;$('demo').textContent=backup.p.some(Boolean)?'返回编辑':'开始制作';picks=Array.from({length:12},(_,i)=>entry(catalog[i].a,k===1?catalog[i].s:catalog[i].t,i));render()}
+function put(r){exitDemo();remember();const replaced=!!picks[pos];picks[pos]=r;analytics.fill(replaced,r.req||null,r.req?'global':r.a?'local':r.t?'text':'photo');if(!analytics.variant('A'))for(let j=1;j<n;j++){let m=(pos+j)%n;if(!picks[m]){pos=m;break}}render();if(matchMedia('(max-width:760px)').matches&&document.activeElement?.closest('#list')){$('q').blur();$('form').scrollIntoView({block:'start'})}}
 function item(r){let b=el('button'),img=el('img'),s=el('span'),a=el('small');img.alt='';img.src=r.img.toDataURL();s.textContent=r.t;a.textContent=r.a+' · 原创字卡';s.append(a);b.append(img,s);$('list').append(b);b.onclick=()=>put(r)
 if(!r.id)return
 a.textContent=r.a+' · 封面加载中'
-cover(r.id).then(pic=>{
+const load=analytics.begin('cover',loadedCovers.has(r.id)?'cache':'network');cover(r.id).then(pic=>{
+ load.end(pic?'ok':'error')
  if(!pic){a.textContent=r.a+' · 原创字卡';return}
  r.img=pic;r.art=true;img.replaceWith(pic.cloneNode());a.textContent=r.a+' · 封面'
  if(picks.includes(r))draw()
 })
 }
-const covers=new Map()
+const covers=new Map(),loadedCovers=new Set()
 function cover(id){
  if(covers.has(id))return covers.get(id)
  const pending=(async()=>{
@@ -129,11 +134,11 @@ function cover(id){
     pic.onerror=()=>{clearTimeout(timer);resolve(false)}
     pic.src='https://coverartarchive.org/release-group/'+id+'/front-'+size
    })
-   if(ok){pic.alt='';return pic}
+   if(ok){if(covers.has(id))loadedCovers.add(id);pic.alt='';return pic}
   }
   covers.delete(id)
  })()
- if(covers.size>=48)covers.delete(covers.keys().next().value)
+ if(covers.size>=48){const old=covers.keys().next().value;covers.delete(old);loadedCovers.delete(old)}
  covers.set(id,pending)
  return pending
 }
@@ -148,7 +153,7 @@ async function searchMusic(url){
   if(attempt===1&&term){
    endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:'artist:"'+term+'" OR '+field+':"'+term+'"'})
   }
-  if(attempt===2&&term)endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:'artist:"'+term+'"'})
+  if(attempt===2&&term)endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:field+':"'+term+'" OR artist:"'+term+'"'})
   const res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])})
   if(res.ok)return res.json()
   const wait=Math.max(1300*(attempt+1),Number(res.headers.get('Retry-After'))*1000)
@@ -160,39 +165,61 @@ async function searchMusic(url){
 const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 function local(){searchController?.abort();seq++;$('list').replaceChildren();let q=norm($('q').value),v=catalog.filter(d=>(k!==1||d.s)&&norm(d.r).includes(q));$('msg').textContent=v.length?'内置选集 · 点击填入，自动跳到下一空格':'内置选集无结果，试试全球搜索或直接填入文字';for(let d of v)item(entry(d.a,k===1?d.s:d.t,d.i,q?d.id:null))}
 $('q').oninput=local
-$('form').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim();if(!q)return local();if(Date.now()-last<1150)return toast('请稍等一秒再搜索');last=Date.now();let token=++seq,song=k===1
+$('form').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim();if(!q)return local();if(Date.now()-last<1150)return toast('请稍等一秒再搜索');last=Date.now();analytics.start();const op=analytics.begin('search',k===1?'song':'album');let token=++seq,song=k===1
 $('msg').textContent='正在搜索 MusicBrainz…'
 try{
 const artist=!song&&/^(enhypen|엔하이픈|符)$/i.test(q)?'95663592-1447-4579-90f7-c94733476667':null
 const data=await searchMusic(artist?
  'https://musicbrainz.org/ws/2/release-group?artist='+artist+'&fmt=json&limit=12&inc=artist-credits':
- 'https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'+new URLSearchParams({query:q.replace(/[+!^~*?:{}()\[\]"/\\]/g,' ').trim()||q,fmt:'json',limit:12}));if(token!==seq)return
+ 'https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'+new URLSearchParams({query:q.replace(/[+!^~*?:{}()\[\]"/\\]/g,' ').trim()||q,fmt:'json',limit:12}));if(token!==seq)return op.end('abort')
 let found=new Set(),out=[];for(let d of data[song?'recordings':'release-groups']){let a=(d['artist-credit']||[]).map(o=>o.name||o.artist?.name).join(' / ')||'未知艺人',id=song?d.releases?.find(v=>v['release-group']?.id)?.['release-group'].id:d.id;if(found.has(a+d.title))continue;found.add(a+d.title);out.push(entry(a,d.title,out.length,/^[a-f0-9-]{36}$/i.test(id)?id:null))}
+op.end('ok',out.length);for(const row of out)row.req=op.request_id;
 if(out.length){$('list').replaceChildren();out.forEach(item)}$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+' · 缺少封面时使用原创字卡':'未找到，试试原文或直接填入文字'
-}catch(err){if(token===seq){local();$('msg').textContent='MusicBrainz 暂不可用'+(err.message.startsWith('HTTP ')?'（'+err.message+'）':'')+'，已切回内置选集。请稍后重试或粘贴图片。'}}}
+}catch(err){op.end(err.name==='TimeoutError'?'timeout':token!==seq?'abort':'error');if(token===seq){local();$('msg').textContent='MusicBrainz 暂不可用'+(err.message.startsWith('HTTP ')?'（'+err.message+'）':'')+'，已切回内置选集。请稍后重试或粘贴图片。'}}}
 $('custom').onclick=()=>{let t=$('q').value.trim();if(!t)return toast('先在搜索框输入作品名');put(entry('',t,pos))}
 $('upload').onclick=()=>$('file').click()
 async function files(fs){exitDemo();let count=0;for(let f of fs){if(count>=n)break;try{let img=await createImageBitmap(f),z=el('canvas');z.width=z.height=800;let w=Math.min(img.width,img.height);z.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-w)/2,w,w,0,0,800,800);img.close();put({img:z,art:true});count++;if(picks.slice(0,n).every(Boolean))break}catch{toast('无法读取该图片，请换用 PNG 或 JPG')}}}
 $('file').onchange=e=>{files([...e.target.files]);e.target.value=''}
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();files([...e.clipboardData.files])}}
-$('kind').onchange=e=>{let v=e.target.selectedIndex;exitDemo();remember();if(titles.includes($('title').value))$('title').value=titles[v];k=v;$('kind').selectedIndex=k;labels=themes[k].slice();picks=Array(12).fill(null);pos=0;render();local()}
+$('kind').onchange=e=>{let v=e.target.selectedIndex;exitDemo();remember();if(titles.includes($('title').value))$('title').value=titles[v];k=v;$('kind').selectedIndex=k;labels=themes[k].slice();picks=Array(12).fill(null);pos=0;render();local();analytics.reset()}
 $('size').onchange=e=>{let v=+e.target.value;exitDemo();remember();n=v;$('size').value=n;pos=Math.min(pos,n-1);render()}
 $('label').onchange=e=>{let t=e.target.value.trim();exitDemo();remember();labels[pos]=t||themes[k][pos];render()}
 for(let id of ['by','year','title','look'])$(id).oninput=draw
 $('del').onclick=()=>{exitDemo();remember();picks[pos]=null;render()}
 $('undo').onclick=()=>{exitDemo();if(stack.length)restore(stack.pop())}
 for(let id of ['left','right'])$(id).onclick=()=>{exitDemo();remember();let j=(pos+(id==='left'?-1:1)+n)%n;[picks[pos],picks[j]]=[picks[j],picks[pos]];pos=j;render()}
-$('clear').onclick=()=>{exitDemo();remember();picks.fill(null);pos=0;render()}
+$('clear').onclick=()=>{exitDemo();remember();picks.fill(null);pos=0;render();analytics.reset()}
 function download(blob,name){let a=el('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 const png=()=>new Promise(resolve=>c.toBlob(resolve,'image/png'))
-$('save').onclick=async()=>download(await png(),'Fanfolio.png')
-$('copy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':png()})]);toast('图片已复制')}catch{toast('浏览器未允许复制，请保存 PNG')}}
-$('send').onclick=async()=>{let f=new File([await png()],'Fanfolio.png',{type:'image/png'});try{if(!navigator.canShare?.({files:[f]}))throw Error();await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError'){download(f,f.name);toast('此设备无法直接分享，已改为下载图片')}}}
+async function exportImage(method,file){
+ const op=analytics.begin('export',example?'demo':method)
+ try{
+  if(method==='copy')await navigator.clipboard.write([new ClipboardItem({'image/png':png()})])
+  else download(file||await png(),'Fanfolio.png')
+  op.end(method==='copy'?'copied':'requested')
+  if(method==='copy')toast('图片已复制')
+ }catch{op.end('error');toast('导出失败，请重试或保存 PNG')}
+}
+$('save').onclick=()=>exportImage('download')
+$('copy').onclick=()=>exportImage('copy')
+$('send').onclick=async()=>{
+ const op=analytics.begin('share',example?'demo':'native')
+ let f
+ try{
+  const blob=await png();if(!blob)throw Error()
+  f=new File([blob],'Fanfolio.png',{type:'image/png'})
+  if(!navigator.canShare?.({files:[f]}))throw Error()
+  await navigator.share({files:[f]});op.end('resolved')
+ }catch(e){
+  op.end(e.name==='AbortError'?'abort':'error')
+  if(e.name!=='AbortError'&&f){toast('此设备无法直接分享，已改为请求下载');await exportImage('fallback',f)}
+ }
+}
 function template(){return JSON.stringify({labels,k,n,title:$('title').value,year:$('year').value,look:$('look').selectedIndex})}
 function apply(t){try{let v=JSON.parse(t);if(![9,12].includes(v.n)||![0,1,2].includes(v.k)||!Array.isArray(v.labels)||v.labels.length!==12||!v.labels.every(l=>typeof l==='string'&&l.length<=22)||typeof v.title!=='string'||typeof v.year!=='string')throw Error()
-exitDemo();remember();$('title').value=v.title.slice(0,28);$('year').value=v.year.slice(0,6);$('look').selectedIndex=v.look===1?1:0;restore({p:Array(12).fill(null),pos:0,n:v.n,k:v.k,l:v.labels})}catch{toast('未能读取模板')}}
+exitDemo();remember();$('title').value=v.title.slice(0,28);$('year').value=v.year.slice(0,6);$('look').selectedIndex=v.look===1?1:0;restore({p:Array(12).fill(null),pos:0,n:v.n,k:v.k,l:v.labels});analytics.reset()}catch{toast('未能读取模板')}}
 $('tpl').onclick=()=>download(new Blob([template()],{type:'application/json'}),'Fanfolio.json')
-$('link').onclick=async()=>{if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))return toast('本地地址仅自己可用，请保存并发送模板文件');let u=location.href.split('#')[0]+'#'+encodeURIComponent(template());try{await navigator.clipboard.writeText(u);toast('同款链接已复制')}catch{prompt('复制同款链接',u)}}
+$('link').onclick=async()=>{if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))return toast('本地地址仅自己可用，请保存并发送模板文件');const op=analytics.begin('share','link');let u=location.origin+location.pathname+'?utm_source=share&utm_campaign=template#'+encodeURIComponent(template());try{await navigator.clipboard.writeText(u);op.end('copied');toast('同款链接已复制')}catch{op.end('manual');prompt('复制同款链接',u)}}
 $('imp').onclick=()=>$('json').click()
 $('json').onchange=async e=>{let f=e.target.files[0];if(f&&f.size<10000)apply(await f.text());else toast('模板文件无效');e.target.value=''}
 if(location.hostname!=='127.0.0.1'&&location.hostname!=='localhost'){$('notice').textContent='当前版本仅本地制作。运行项目包中的服务后可邀请参与者统计、匹配。';$('vote').disabled=$('withdraw').disabled=true}
@@ -202,11 +229,12 @@ if(!remove&&!a.some(Boolean))return toast('至少从曲库选择一项，且保�
 try{let r=await fetch('/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(remove?{remove}:{a,k,version:2})});if(!r.ok)throw Error();let data=await r.json(),box=$('report');box.replaceChildren()
 function line(t){let p=el('p');p.textContent=t;box.append(p)}
 if(remove)return line('已撤回本浏览器的全部答卷。')
-line(data.total+' 份答卷 · 每题前三名 · 分母为该题答卷数')
+analytics.track('vote_submit');analytics.track('match_result',{status:data.match?'ok':'empty'});line(data.total+' 份答卷 · 每题前三名 · 分母为该题答卷数')
 data.top.forEach((v,i)=>{if(!v)return;let d=el('div');d.className='rank';d.textContent=themes[k][i]+(v.mine?' · 与我相同 '+v.mine+'/'+v.all:'');v.ranks.forEach((o,j)=>{let b=el('div');b.style.setProperty('--w',100*o.count/v.all+'%');b.textContent=(j+1)+'. '+o.name+'  '+o.count+'/'+v.all;d.append(b)});box.append(d)})
 line(data.match?'最接近的匿名答卷，'+data.match.same+' / '+data.match.shared+' 道共同作答题选择相同。共同选择出现在「'+data.match.idx.map(i=>themes[k][i]).join('、')+'」。':'暂未匹配到同好，至少共同填写三题且有一题相同。')
 }catch{toast('统计服务不可用，仍可保存海报')}}
 $('vote').onclick=()=>submit(false);$('withdraw').onclick=()=>submit(true)
 if(!['127.0.0.1','localhost'].includes(location.hostname))$('club').hidden=true
 render();local();if(location.hash.length>1){try{apply(decodeURIComponent(location.hash.slice(1)))}catch{toast('链接无效')}}else $('demo').click()
+analytics.init()
 </script></html>

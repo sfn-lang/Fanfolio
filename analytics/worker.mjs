@@ -1,0 +1,46 @@
+const site='https://sfn-lang.github.io'
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v)
+const names='page_view template_view create_start search_submit search_result asset_select cover_load slot_fill slot_replace template_complete export_click export_result share_start share_result referral_visit vote_submit match_result feedback_submit experiment_exposure'.split(' ')
+const fields='name event_id anonymous_id session_id creation_id request_id timestamp app_version environment experiment_group device_type language utm_source utm_campaign template method status count ms category'.split(' ')
+const options={
+ method:'song album local global text photo cache network demo download copy native fallback link',
+ status:'ok error abort timeout empty requested copied resolved manual',
+ category:'cover search export layout positive',
+ utm_source:'direct share wechat weibo xiaohongshu github douyin bilibili',
+ utm_campaign:'direct template launch beta portfolio',device_type:'mobile desktop'
+}
+export function valid(e,now=Date.now()){
+ if(!e||!names.includes(e.name)||Object.keys(e).some(k=>!fields.includes(k)))return false
+ if(![e.anonymous_id,e.event_id,e.session_id].every(uuid)||![e.request_id,e.creation_id].every(v=>v===null||uuid(v)))return false
+ if(e.environment!=='production'||e.app_version!=='0.4.1'||!Number.isSafeInteger(e.timestamp)||e.timestamp<now-86400000||e.timestamp>now+300000)return false
+ if(![e.language,e.template,e.experiment_group].every(v=>typeof v==='string')||!/^([a-z]{2})$/.test(e.language)||!/^([0-2])-(9|12)-[01]$/.test(e.template)||! /^(off|[A-E][01])$/.test(e.experiment_group))return false
+ for(const [k,list] of Object.entries(options))if((k in e||['utm_source','utm_campaign','device_type'].includes(k))&&!list.split(' ').includes(e[k]))return false
+ for(const k of ['count','ms'])if(k in e&&(!Number.isSafeInteger(e[k])||e[k]<0||e[k]>(k==='ms'?86400000:12)))return false
+ if(/^(search_|export_|share_|cover_load)/.test(e.name)&&(!e.request_id||!e.method))return false
+ if(/^(search_result|export_result|share_result|cover_load)$/.test(e.name)&&(!e.status||e.ms==null||e.count==null))return false
+ if(/^(slot_|template_complete|create_start|asset_select)/.test(e.name)&&!e.creation_id)return false
+ return e.name!=='feedback_submit'||!!e.category
+}
+export default {
+ async fetch(req,{DB}){
+  const headers={'Access-Control-Allow-Origin':site,'Cache-Control':'no-store'}
+  const reply=status=>new Response(null,{status,headers})
+  if(req.method!=='POST'||req.headers.get('Origin')!==site)return reply(403)
+  if(+req.headers.get('content-length')>24000)return reply(413)
+  const path=new URL(req.url).pathname,body=await req.text(),now=Date.now()
+  if(body.length>24000)return reply(413)
+  const sql=(q,...p)=>DB.prepare(q).bind(...p)
+  if(path==='/delete'&&uuid(body)){
+   await DB.batch([sql('INSERT OR REPLACE INTO erased VALUES(?,?)',body,now),sql('DELETE FROM events WHERE uid=?',body)])
+   return reply(204)
+  }
+  let batch
+  try{batch=JSON.parse(body)}catch{return reply(400)}
+  if(path!=='/events'||!Array.isArray(batch)||!batch.length||batch.length>15||!batch.every(e=>valid(e,now)&&e.anonymous_id===batch[0].anonymous_id))return reply(400)
+  await DB.batch(batch.map(e=>sql('INSERT OR IGNORE INTO events SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM erased WHERE uid=?)',e.event_id,e.anonymous_id,e.timestamp,JSON.stringify(e),e.anonymous_id)))
+  return reply(204)
+ },
+ async scheduled(_,env){
+  for(const [table,days] of [['events',90],['erased',2]])await env.DB.prepare('DELETE FROM '+table+' WHERE ts<?').bind(Date.now()-days*86400000).run()
+ }
+}

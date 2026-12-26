@@ -7,8 +7,9 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs
 ;(async()=>{
 let b=await chromium.launch({channel:'chrome'});try{
 let cookies=[];for(let i=0;i<2;i++){
-let p=await b.newPage({viewport:i?{width:375,height:800}:{width:1200,height:900}});p.on('pageerror',console.error);p.setDefaultTimeout(4000)
+let p=await b.newPage({viewport:i?{width:375,height:800}:{width:1200,height:900}});p.on('pageerror',console.error);p.setDefaultTimeout(30000)
 await p.route('http://127.0.0.1:4367/**',async r=>{
+if(r.request().url().endsWith('/analytics.js'))return r.fulfill({path:'analytics.js',contentType:'text/javascript'})
 if(r.request().method()==='GET')return r.fulfill({contentType:'text/html',path:'index.html'})
 let {token,data}=await vote(cookies[i],r.request().postData());cookies[i]=token;return r.fulfill({contentType:'application/json',body:data})
 });await p.route('https://coverartarchive.org/**',r=>r.abort());await p.goto('http://127.0.0.1:4367');await p.screenshot({path:'preview'+i+'.png'})

@@ -2,19 +2,21 @@
 
 在浏览器制作九宫格或十二宫格音乐海报。点击格子或「开始制作」，搜索艺人、专辑或歌曲，也可填文字、粘贴或批量选择图片。刷新前保存高清 PNG。同款链接只包含模板设置，不含填表人和答卷。
 
-## 运行 0.4
+[在线制作](https://sfn-lang.github.io/Fanfolio/) · [产品需求](docs/PRD.md) · [指标](docs/METRICS.md) · [隐私和运维](docs/TRACKING.md) · [实验设计](docs/EXPERIMENTS.md)
+
+## 运行 0.4.1
 
 直接打开 index.html 即可编辑。使用 Node.js 24 和 Chrome 进行开发，在仓库根目录执行以下命令。
 
 - npm ci 安装锁定的测试依赖。
 - npm test 在 Chrome 中模拟桌面及移动视口，验证搜索重试、封面降级、PNG、投票和撤回。使用内存数据库，更新本地 preview 图片。
 - npm run live 使用真实服务验证 ENHYPEN 专辑、封面及导出。环境变量 FANFOLIO_QUERY 可换成 Radiohead 等关键词，FANFOLIO_URL 可指定已部署页面。
-- npm run build 仅复制 index.html 到 public，发现其他文件会停止。
+- npm run build 仅发布 index.html 和 analytics.js 到 public，发现其他文件会停止。
 - npm start 启动本机统计演示，打开 http://127.0.0.1:4367 。
 
 ## 搜索和隐私
 
-全球搜索会把关键词发送给 MusicBrainz。专辑按发行组查询，歌曲按录音查询。精确输入 ENHYPEN、엔하이픈 或符时，专辑使用[已知艺人 ID](https://musicbrainz.org/artist/95663592-1447-4579-90f7-c94733476667)直接浏览发行组。服务繁忙时最多重试两次，普通查询依次尝试艺人或作品精确短语、艺人精确短语。结果最多 12 条。失败时回到内置选集。
+全球搜索会把关键词发送给 MusicBrainz。专辑按发行组查询，歌曲按录音查询。精确输入 ENHYPEN、엔하이픈 或符时，专辑使用[已知艺人 ID](https://musicbrainz.org/artist/95663592-1447-4579-90f7-c94733476667)直接浏览发行组。服务繁忙时最多重试两次，普通查询依次尝试艺人或作品精确短语、作品优先的字段查询。结果最多 12 条。失败时回到内置选集。
 
 筛选内置条目也可能请求 Cover Art Archive 和 Internet Archive。封面优先使用 500 像素缩略图，失败后尝试 250 像素，仍失败则保留原创字卡。选中后等封面出现在海报再导出。照片在本机处理，请自行核实图片使用许可。仓库不附第三方封面。
 
