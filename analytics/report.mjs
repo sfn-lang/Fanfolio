@@ -1,16 +1,17 @@
 import fs from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import assert from 'node:assert/strict'
-const [input='private/export.sql',date,group]=process.argv.slice(2)
+const [input='private/export.sql',date,group]=process.argv.slice(2).filter(v=>v!=='--qa')
+const qa=process.argv.includes('--qa')
 const db=new DatabaseSync(':memory:')
 db.exec(fs.readFileSync(input,'utf8'))
-const rows=db.prepare('SELECT payload FROM events ORDER BY ts,rowid').all().map(r=>JSON.parse(r.payload))
+const rows=db.prepare(qa?'SELECT payload FROM qa_events ORDER BY ts,rowid':'SELECT payload FROM events ORDER BY ts,rowid').all().map(r=>JSON.parse(r.payload))
 const day=t=>new Date(t+28800000).toISOString().slice(0,10)
 const D=86400000,end=Date.parse((date||day(Date.now()-D))+'T00:00:00+08:00')+D
 assert(Number.isFinite(end))
 const ids=new Set(),bad=[],first=new Map(),exposed=new Map()
 const all=rows.filter(e=>{
- if(e.environment!=='production'||ids.has(e.event_id)||!Number.isFinite(e.timestamp)){bad.push(e.event_id);return false}
+ if(e.environment!==(qa?'qa':'production')||ids.has(e.event_id)||!Number.isFinite(e.timestamp)){bad.push(e.event_id);return false}
  ids.add(e.event_id)
  if(e.name==='experiment_exposure'&&e.experiment_group===group&&!exposed.has(e.anonymous_id))exposed.set(e.anonymous_id,e.timestamp)
  if(e.name==='page_view'&&!first.has(e.anonymous_id))first.set(e.anonymous_id,e)
@@ -77,9 +78,10 @@ out.反馈人数=count(feedback)
 split('反馈',feedback,e=>e.category)
 const returned=new Set(select('search_result').map(r=>r.request_id))
 out.无结果回报的搜索=searches.filter(e=>!returned.has(e.request_id)).length
-fs.mkdirSync('private',{recursive:true})
-fs.writeFileSync('private/events.ndjson',all.map(e=>JSON.stringify(e)).join('\n'))
-fs.writeFileSync('private/metrics.csv','\ufeff指标,值\n'+Object.entries(out).map(a=>a.join(',')).join('\n'))
+const dir=qa?'private/qa/':'private/'
+fs.mkdirSync(dir,{recursive:true})
+fs.writeFileSync(dir+'events.ndjson',all.map(e=>JSON.stringify(e)).join('\n'))
+fs.writeFileSync(dir+'metrics.csv','\ufeff指标,值\n'+Object.entries(out).map(a=>a.join(',')).join('\n'))
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;')
-fs.writeFileSync('private/dashboard.html','<!doctype html><meta charset=utf-8><title>Fanfolio 日报</title><style>body{background:#eff1f6;color:#14151a;font:16px system-ui;max-width:850px;margin:4vw auto}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}div{background:white;padding:18px;border-radius:12px}b{display:block;color:#2847fc;font-size:21px}</style><h1>Fanfolio · '+out.日期+'</h1><p>北京时间 · 自愿参与样本 · 导出仅代表请求下载或复制成功 · — 表示无样本</p><main>'+Object.entries(out).map(([k,v])=>'<div>'+esc(k)+'<b>'+esc(v)+'</b></div>').join('')+'</main>')
+fs.writeFileSync(dir+'dashboard.html','<!doctype html><meta charset=utf-8><title>Fanfolio 日报</title><style>body{background:#eff1f6;color:#14151a;font:16px system-ui;max-width:850px;margin:4vw auto}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}div{background:white;padding:18px;border-radius:12px}b{display:block;color:#2847fc;font-size:21px}</style><h1>Fanfolio · '+(qa?'验收数据 · ':'')+out.日期+'</h1><p>北京时间 · 自愿参与样本 · 导出仅代表请求下载或复制成功 · — 表示无样本</p><main>'+Object.entries(out).map(([k,v])=>'<div>'+esc(k)+'<b>'+esc(v)+'</b></div>').join('')+'</main>')
 console.table(out)

@@ -9,10 +9,10 @@ const options={
  utm_source:'direct share wechat weibo xiaohongshu github douyin bilibili',
  utm_campaign:'direct template launch beta portfolio',device_type:'mobile desktop'
 }
-export function valid(e,now=Date.now()){
+export function valid(e,now=Date.now(),environment='production'){
  if(!e||!names.includes(e.name)||Object.keys(e).some(k=>!fields.includes(k)))return false
  if(![e.anonymous_id,e.event_id,e.session_id].every(uuid)||![e.request_id,e.creation_id].every(v=>v===null||uuid(v)))return false
- if(e.environment!=='production'||e.app_version!=='0.4.1'||!Number.isSafeInteger(e.timestamp)||e.timestamp<now-86400000||e.timestamp>now+300000)return false
+ if(e.environment!==environment||!['0.4.1','0.4.2'].includes(e.app_version)||!Number.isSafeInteger(e.timestamp)||e.timestamp<now-86400000||e.timestamp>now+300000)return false
  if(![e.language,e.template,e.experiment_group].every(v=>typeof v==='string')||!/^([a-z]{2})$/.test(e.language)||!/^([0-2])-(9|12)-[01]$/.test(e.template)||! /^(off|[A-E][01])$/.test(e.experiment_group))return false
  for(const [k,list] of Object.entries(options))if((k in e||['utm_source','utm_campaign','device_type'].includes(k))&&!list.split(' ').includes(e[k]))return false
  for(const k of ['count','ms'])if(k in e&&(!Number.isSafeInteger(e[k])||e[k]<0||e[k]>(k==='ms'?86400000:12)))return false
@@ -27,20 +27,21 @@ export default {
   const reply=status=>new Response(null,{status,headers})
   if(req.method!=='POST'||req.headers.get('Origin')!==site)return reply(403)
   if(+req.headers.get('content-length')>24000)return reply(413)
-  const path=new URL(req.url).pathname,body=await req.text(),now=Date.now()
+  const route=new URL(req.url).pathname,qa=route.startsWith('/qa/')
+  const path=qa?route.slice(3):route,body=await req.text(),now=Date.now()
   if(body.length>24000)return reply(413)
-  const sql=(q,...p)=>DB.prepare(q).bind(...p)
+  const sql=(q,...p)=>DB.prepare(qa?q.replace(/\b(events|erased)\b/g,"qa_$1"):q).bind(...p)
   if(path==='/delete'&&uuid(body)){
    await DB.batch([sql('INSERT OR REPLACE INTO erased VALUES(?,?)',body,now),sql('DELETE FROM events WHERE uid=?',body)])
    return reply(204)
   }
   let batch
   try{batch=JSON.parse(body)}catch{return reply(400)}
-  if(path!=='/events'||!Array.isArray(batch)||!batch.length||batch.length>15||!batch.every(e=>valid(e,now)&&e.anonymous_id===batch[0].anonymous_id))return reply(400)
+  if(path!=='/events'||!Array.isArray(batch)||!batch.length||batch.length>15||!batch.every(e=>valid(e,now,qa?'qa':'production')&&e.anonymous_id===batch[0].anonymous_id))return reply(400)
   await DB.batch(batch.map(e=>sql('INSERT OR IGNORE INTO events SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM erased WHERE uid=?)',e.event_id,e.anonymous_id,e.timestamp,JSON.stringify(e),e.anonymous_id)))
   return reply(204)
  },
  async scheduled(_,env){
-  for(const [table,days] of [['events',90],['erased',2]])await env.DB.prepare('DELETE FROM '+table+' WHERE ts<?').bind(Date.now()-days*86400000).run()
+  for(const [table,days] of [['events',90],['erased',2],['qa_events',1],['qa_erased',2]])await env.DB.prepare('DELETE FROM '+table+' WHERE ts<?').bind(Date.now()-days*86400000).run()
  }
 }

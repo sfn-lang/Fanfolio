@@ -1,12 +1,16 @@
 'use strict'
 const analytics=(()=>{
- const endpoint='__FF_ENDPOINT__'
+ const base='__FF_ENDPOINT__'
  const params=new URLSearchParams(location.search)
- const get=k=>{try{return localStorage.getItem('ff4.'+k)}catch{return null}}
- function set(k,v){try{if(v==null)localStorage.removeItem('ff4.'+k);else localStorage.setItem('ff4.'+k,v)}catch{}}
+ const qa=navigator.webdriver&&params.get('acceptance')==='1'&&location.origin==='https://sfn-lang.github.io'&&location.pathname.startsWith('/Fanfolio/')
+ const endpoint=base+(qa?'/qa':'')
+ const prefix=qa?'ffQA.':'ff4.'
+ const get=k=>{try{return localStorage.getItem(prefix+k)}catch{return null}}
+ function set(k,v){try{if(v==null)localStorage.removeItem(prefix+k);else localStorage.setItem(prefix+k,v)}catch{}}
  if(params.get('developer')==='1')set('dev','1')
- const environment=navigator.webdriver?'test':location.origin==='https://sfn-lang.github.io'&&location.pathname.startsWith('/Fanfolio/')&&!get('dev')?'production':'development'
- const enabled=environment==='production'&&endpoint.startsWith('https://')
+ const environment=qa?'qa':navigator.webdriver?'test':location.origin==='https://sfn-lang.github.io'&&location.pathname.startsWith('/Fanfolio/')&&!get('dev')?'production':'development'
+ const upload=qa||environment==='production'
+ const enabled=upload&&endpoint.startsWith('https://')
  const uuid=()=>crypto.randomUUID()
  const allowed=(k,list)=>list.includes(params.get(k))?params.get(k):'direct'
  const source=allowed('utm_source',['share','wechat','weibo','xiaohongshu','github','douyin','bilibili'])
@@ -33,12 +37,12 @@ const analytics=(()=>{
   }
  }
  function track(name,fields={}){
-  if(!initialized||environment==='production'&&!consent())return
+  if(!initialized||upload&&!consent())return
   const e={name,event_id:uuid(),anonymous_id:uid||sid,session_id:sid,creation_id:creation,request_id:null,
    timestamp:Date.now(),app_version:'0.4.1',environment,experiment_group:group,
    device_type:innerWidth<=760?'mobile':'desktop',language:navigator.language.slice(0,2).toLowerCase(),
    utm_source:source,utm_campaign:campaign,template:[k,n,$('look').selectedIndex].join('-'),...fields}
-  if(environment!=='production'){debug.push(e);if(debug.length>500)debug.shift();return}
+  if(!upload){debug.push(e);if(debug.length>500)debug.shift();return}
   if(queue.length<300)queue.push(e);if(attempt>=6)attempt=0
   persist();clearTimeout(timer);timer=setTimeout(flush,600)
  }
@@ -72,7 +76,7 @@ const analytics=(()=>{
    note.textContent=!enabled?'本次访问不上传分析数据。':consent()?'已允许匿名分析。':get('consent')==='delete'?'已停止采集，删除未确认，请重试。':'未开启匿名分析。'
    $('allow').disabled=!enabled||!!consent()||get('consent')==='delete'
    $('forget').disabled=!uid
-   $('feedback').disabled=environment==='production'&&!consent()
+   $('feedback').disabled=upload&&!consent()
   }
   $('allow').onclick=()=>{
    uid=uuid();set('uid',uid);set('consent','yes')
@@ -81,7 +85,7 @@ const analytics=(()=>{
   }
   $('forget').onclick=async()=>{
    set('consent','delete');queue=[];clearTimeout(timer)
-   for(const key of Object.keys(localStorage))if(key.startsWith('ff4.q.'))localStorage.removeItem(key)
+   for(const key of Object.keys(localStorage))if(key.startsWith(prefix+'q.'))localStorage.removeItem(key)
    update()
    try{
     const res=await fetch(endpoint+'/delete',{method:'POST',body:uid,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)})
@@ -94,7 +98,7 @@ const analytics=(()=>{
    $('feedback').disabled=true;toast(enabled?'已加入匿名发送队列':'本地测试，未上传')
   }
   if(consent()){
-   for(const key of Object.keys(localStorage).filter(k=>k.startsWith('ff4.q.'))){
+   for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix+'q.'))){
     try{queue.push(...JSON.parse(localStorage.getItem(key)).filter(e=>e.anonymous_id===uid&&e.timestamp>Date.now()-86400000))}catch{}
     localStorage.removeItem(key)
    }
@@ -102,7 +106,7 @@ const analytics=(()=>{
   }
   update();view()
   addEventListener('online',flush);addEventListener('pagehide',flush)
-  addEventListener('storage',e=>{if(e.key==='ff4.consent'&&!consent()){queue=[];update()}})
+  addEventListener('storage',e=>{if(e.key===prefix+'consent'&&!consent()){queue=[];update()}})
  }
  return {init,track,begin,start,reset,fill,variant,debug}
 })()
