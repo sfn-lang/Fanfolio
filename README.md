@@ -4,7 +4,7 @@
 
 [在线制作](https://sfn-lang.github.io/Fanfolio/) · [产品需求](docs/PRD.md) · [指标](docs/METRICS.md) · [隐私和运维](docs/TRACKING.md) · [实验设计](docs/EXPERIMENTS.md)
 
-## 运行 0.4.2
+## 运行 0.4.3
 
 直接打开 index.html 即可编辑。使用 Node.js 24 和 Chrome 进行开发，在仓库根目录执行以下命令。
 
@@ -35,3 +35,9 @@
 - [决策](docs/DECISIONS.md) · [反馈](docs/FEEDBACK.md) · [周复盘](docs/WEEKLY_REVIEW.md)
 - [变更日志](docs/CHANGELOG.md) · [故障记录](docs/INCIDENTS.md)
 - npm run benchmark 为模拟评测，npm run benchmark -- --live 访问真实音乐服务。评测文件和私有看板保存在忽略的 private 目录。数据与用户原始事件不得上传至公开仓库。
+
+## 私有看板与编辑器预览
+
+管理看板使用 Worker 的 /admin，登录后前台每 5 分钟从 D1 刷新聚合数据。具体权限、埋点与配置见 [采集手册](docs/TRACKING.md)。不影响公开制作页免登录使用。
+
+在仓库根目录运行 node design/previews.cjs 生成 private/A-list.html 和 private/B-gallery.html，可直接打开。运行 node design/check.cjs 验证选曲、换格和 PNG。预览不会上传分析数据。

@@ -35,3 +35,7 @@ P0 已部署 Pages + Worker + D1。GitHub Actions 测试通过。线上 live.cjs
 下轮优先减少过载时的等待，验证分区域封面与同名歌曲的相关性，并在真实设备上复测相册多选和分享。
 
 [0.4.2 部署](https://github.com/sfn-lang/Fanfolio/actions/runs/52044808013)成功，正式页 analytics.js 版本已核对。FANFOLIO_URL 指向 Pages 时，live.cjs 返回 MusicBrainz 200，真实封面与 PNG 通过。analytics/mobile.cjs --live 验证 LEMONADE 全球数字版、切回组图、本地替换、相册批量、点格换图、文字卡和 PNG。手机尺寸 Chrome 仿真，不等同于实机。发布后重复验收也通过，测试数据已删除。
+
+## 0.4.3 验收
+
+[Pages 部署通过](https://github.com/sfn-lang/Fanfolio/actions/runs/52047005525)。正式站 live.cjs 搜索 200、真实封面和 PNG 通过。授权后隔离验收产生 10 条，包括相册与封面操作，退出后为 0，生产混入 0。看板使用内存数据库验证漏斗顺序、未完成导出、日期范围、渠道和设备交叉筛选、刷新及非生产剔除。线上已验证管理权限与筛选请求成功。当前未据此推断自然用户行为。两个编辑器预览均通过 Chrome 操作及小屏检查，待所有者选择。

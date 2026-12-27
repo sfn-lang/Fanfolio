@@ -44,3 +44,18 @@
 先完成验收再迭代产品。仅自动化浏览器在正式路径带 acceptance=1 时使用 qa 环境与独立 ffQA. 存储。其余自动化仍只记录内存调试事件。授权后通过 /qa/events、/qa/delete 走同一 Worker 和同一 D1 的 qa_events、qa_erased 表。生产接口拒绝 qa，验收接口拒绝 production。生产日报只读 events 并再次过滤环境，--qa 单独生成 private/qa 看板。验收事件最长保留约一天，删除防重放记录保留约两天。
 
 设置环境变量 WRANGLER_JS 为已授权 wrangler.js 路径，执行 node analytics/acceptance.cjs。脚本以 390×844 Chrome 触屏模式打开正式页面，不改写页面代码、不拦截接口。授权前请求 0，授权后 204，验收表收到 6 条。PV、UV、同款落地、制作、首格各 1。退出 204，重新查询验收事件为 0，重建看板五项归零。测试 ID 在生产表内始终为 0。属于合成验收，不是自然用户转化。正式看板仍需私有导出后运行报表，未安排持续同步。
+
+## 0.4.3 · 在线看板与操作事件
+
+公开制作页无需登录。私有 Worker 的 /admin 仅对持有项目所有者随机密码的访问者展示汇总。首次登录用 POST，密钥保存在 Cloudflare Secret ADMIN_KEY 与所有者电脑的 Windows 用户加密存储。Cookie 为 Secure、HttpOnly、SameSite=Strict，有效 12 小时。退出从该浏览器移除 Cookie；若设备遗失或凭据泄露需更换 Worker Secret 和本机副本，使旧会话全部失效。不得把管理密钥、Cookie、D1 导出或管理凭据帮助文件放入仓库。禁用 URL 传密码。看板使用 HTTPS 与同源请求，不提供公网原始事件下载。保管好本机账户、密码管理器和剪贴板。生产公开只写接口的来源限制不能替代身份验证。
+
+打开看板、重新切回前台及前台每 5 分钟重新查询 D1，不依赖本地导出，无数据时显示空状态。渠道、设备和起止日期可组合筛选，最长 90 天。历史离线分析仍可用 npm run report。若从头部署，先以 wrangler secret put ADMIN_KEY 设置超过 40 个字符的高熵随机密钥，再部署 Worker，未配置时管理路由返回 404。
+
+|事件|触发及字段|
+|---|---|
+|cover_change_open|换封面弹窗打开，method=picker|
+|cover_change_result|应用 local、group 或 edition，或关闭未选时记 abort|
+|album_pick_open|发起相册操作，memory、batch、slot、cover 区分入口|
+|album_pick_result|ok 表示读入至少 1 张，count 最多 12；全部读取失败记 error；浏览器提供 cancel 时记 abort|
+
+每对操作保留同一 request_id。相册换封面会产生两类事件，不能相加当成两位用户。粘贴不是打开相册。未回报取消的浏览器可能只有打开事件。分析模块不读取照片、文件名和作品详情。开发者使用 ?developer=1，其他标签也会停发。各浏览器首次体验需单独标记，未标记且主动同意的个人访问无法自动识别。普通自动化不发送；专用验收使用独立表。
