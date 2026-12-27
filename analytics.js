@@ -39,7 +39,7 @@ const analytics=(()=>{
  function track(name,fields={}){
   if(!initialized||upload&&!consent())return
   const e={name,event_id:uuid(),anonymous_id:uid||sid,session_id:sid,creation_id:creation,request_id:null,
-   timestamp:Date.now(),app_version:'0.4.1',environment,experiment_group:group,
+   timestamp:Date.now(),app_version:'0.4.2',environment,experiment_group:group,
    device_type:innerWidth<=760?'mobile':'desktop',language:navigator.language.slice(0,2).toLowerCase(),
    utm_source:source,utm_campaign:campaign,template:[k,n,$('look').selectedIndex].join('-'),...fields}
   if(!upload){debug.push(e);if(debug.length>500)debug.shift();return}

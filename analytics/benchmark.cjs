@@ -44,7 +44,7 @@ const cases=[
   if(rank){
    const row=page.locator('#list button').nth(rank-1)
    await row.locator('small').filter({hasText:/· 封面$/}).waitFor({timeout:live?21000:2000}).catch(()=>{})
-   art=/· 封面$/.test(await row.innerText())
+   art=await row.locator('small').filter({hasText:/· 封面$/}).count()>0
   }
   if(!live){assert(hit);assert.equal(list.length,expected?1:0);if(expected)assert(art)}
   const record={label,http:http.join('/'),hit,rank,top3:expected?rank>0&&rank<=3:null,art,ms:result?.ms,reason:result?.status!=='ok'?result?.status:!hit?'miss':art===false?'cover':''}

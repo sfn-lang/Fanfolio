@@ -38,3 +38,9 @@
 在私有电脑建立 private 目录，执行 wrangler d1 export fanfolio-events --remote --output private/export.sql，再执行 npm run report -- private/export.sql 2026-12-26。可追加组号 A0 或 A1，只看该组首次曝光之后事件。输出 dashboard.html、metrics.csv、events.ndjson。只读取本人从 D1 导出的可信 SQL。勿分享原始数据和临时导出链接。故障时清空 FF_ENDPOINT 并重新部署，保留删除接口。
 
 复用配置时将 analytics/wrangler.example.json 复制到项目根目录的 wrangler.jsonc，替换自有 D1 ID。部署到其他域名需同步修改来源白名单、前端环境判断和构建地址校验。npm test 含隔离的模拟生产验收，检查未授权不发事件、重试保持 ID、删除、开发者排除和报表样本。测试不写入线上 D1。
+
+## 2026-12-27 · 正式站隔离验收
+
+先完成验收再迭代产品。仅自动化浏览器在正式路径带 acceptance=1 时使用 qa 环境与独立 ffQA. 存储。其余自动化仍只记录内存调试事件。授权后通过 /qa/events、/qa/delete 走同一 Worker 和同一 D1 的 qa_events、qa_erased 表。生产接口拒绝 qa，验收接口拒绝 production。生产日报只读 events 并再次过滤环境，--qa 单独生成 private/qa 看板。验收事件最长保留约一天，删除防重放记录保留约两天。
+
+设置环境变量 WRANGLER_JS 为已授权 wrangler.js 路径，执行 node analytics/acceptance.cjs。脚本以 390×844 Chrome 触屏模式打开正式页面，不改写页面代码、不拦截接口。授权前请求 0，授权后 204，验收表收到 6 条。PV、UV、同款落地、制作、首格各 1。退出 204，重新查询验收事件为 0，重建看板五项归零。测试 ID 在生产表内始终为 0。属于合成验收，不是自然用户转化。正式看板仍需私有导出后运行报表，未安排持续同步。

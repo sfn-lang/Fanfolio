@@ -1,0 +1,58 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs')
+;(async()=>{
+ const live=process.argv.includes('--live')
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ const gid='d685037e-a15f-4cd1-8bad-16225120fa58'
+ if(!live){
+  await p.route('https://musicbrainz.org/**',r=>r.fulfill({json:{'release-groups':[{title:'LEMONADE',id:gid,'primary-type':'Album','artist-credit':[{name:'aespa'}]}],releases:[]}}))
+  await p.route('https://coverartarchive.org/**',r=>r.fulfill({path:'preview0.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}}))
+ }
+ await p.goto(process.env.FANFOLIO_URL||require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href)
+ await p.tap('#demo')
+ await p.fill('#q','에스파');await p.tap('#go')
+ const row=p.locator('#list button').filter({hasText:'LEMONADE'}).filter({hasText:'专辑'}).first()
+ await row.locator('small').filter({hasText:/· 封面$/}).waitFor({timeout:60000})
+ await row.tap()
+ const key=await p.evaluate(()=>picks[0].coverKey)
+ console.log('LEMONADE source:',key)
+ assert.equal(key,'release/d9d99d39-93ce-4d65-b15a-4a0d77f220d8')
+ fs.mkdirSync('private',{recursive:true})
+ await p.locator('#paper').screenshot({path:'private/cover-mobile.png'})
+ await p.locator('#slots button').first().tap()
+ await p.tap('#changeArt')
+ await p.waitForSelector('#choices button:enabled')
+ await p.locator('#choices button').nth(1).click({timeout:30000})
+ assert.equal(await p.evaluate(()=>picks[0].coverKey),gid)
+ await p.tap('#changeArt');await p.setInputFiles('#artFile','private/cover-mobile.png')
+ await p.waitForFunction(()=>picks[0].coverKey==='local')
+ await p.selectOption('#kind',{index:2})
+ assert(await p.isVisible('#photo'))
+ assert(!await p.isVisible('#form'))
+ for(const width of [320,360,375,390,430,585]){
+  await p.setViewportSize({width,height:740})
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width))
+ }
+ const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.tap('#photo')])
+ await picker.setFiles(['private/cover-mobile.png','private/cover-mobile.png'])
+ await p.waitForFunction(()=>picks[1]?.art)
+ const [replacement]=await Promise.all([p.waitForEvent('filechooser'),p.locator('#slots button').first().tap()])
+ await replacement.setFiles('private/cover-mobile.png')
+ await p.waitForFunction(()=>pos===2&&stack.length>=4)
+ assert(await p.evaluate(async()=> (await png()).size>0&&picks.filter(Boolean).length===2))
+ await p.tap('#moments summary');await p.fill('#memoryText','今年的第一场');await p.tap('#memoryAdd')
+ assert.equal(await p.evaluate(()=>picks[2]?.t),'今年的第一场')
+ const result=await p.evaluate(()=>{
+  const song=(name,title,version)=>({title,'artist-credit':[{name}],disambiguation:version})
+  return rankMusic([song('Artist A','Hello'),song('Artist A','Hello (Remastered)'),song('Artist B','Hello'),song('Artist A','Hello','Live')],'Hello',true).map(v=>v.a)
+ })
+ assert.equal(result.length,3)
+ assert(result.includes('Artist B'))
+ assert.deepEqual(errors,[])
+ console.log('PASS mobile: cover alternatives, local replacement, photos, width, PNG, song grouping')
+ }finally{await browser.close()}
+})()

@@ -16,6 +16,25 @@ button,input,select,summary{min-height:44px}
 #toast{bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none}
 main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 }
+#photo,#artLocal{width:100%;min-height:46px}
+#artDialog{width:min(94vw,500px);max-height:86dvh;border:0;border-radius:16px;padding:16px;color:inherit}
+#artDialog::backdrop{background:#11162c70}
+#artTitle{overflow-wrap:anywhere}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#choices button{padding:5px;font-size:12px;overflow-wrap:anywhere}
+#choices img{width:100%;aspect-ratio:1;object-fit:contain;display:block;margin-bottom:4px}
+#choices [aria-pressed]{border-color:#2847fc}
+#list span{min-width:0}
+@media(max-width:760px){
+ #progress{scroll-margin-top:64px}
+ #moments{scroll-margin-top:80px}
+ #list small{line-height:1.4}
+ #list img{flex-shrink:0}
+ #quick{margin:10px 0}
+ #choices button{min-height:70px}
+ #paper{touch-action:manipulation}
+ #form input{font-size:16px}
+}
 </style>
 <header><strong>Fanfolio</strong><button id="demo">看看示例</button></header>
 <main><section><div id="paper"><canvas width="2400" height="3000" aria-label="年度音乐海报预览"></canvas><div id="slots"></div></div>
@@ -24,8 +43,9 @@ main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 <aside><h1 id="heading">我的2026年度听歌大赏</h1>
 <label class="line" style="white-space:nowrap">填表人：<input id="by" maxlength="24" placeholder="——" autocomplete="off"></label>
 <div class="line"><select id="kind" aria-label="题目"><option>年度专辑</option><option>年度歌曲</option><option>追星瞬间</option></select><select id="size" aria-label="格数"><option value="9">九宫格</option><option value="12">十二宫格</option></select><select id="look" aria-label="版式"><option>白底黑框</option><option>蓝调画册</option></select></div>
-<div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="del">移除</button></div>
-<form class="line" id="form"><input type="search" aria-label="搜索" id="q" placeholder="输入艺人、专辑或歌曲"><button class="primary" id="go">全球搜索</button></form>
+<div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="changeArt" hidden>换封面</button><button id="del">移除</button></div>
+<div id="moments" hidden><button id="photo" class="primary">从相册选图</button><p>可多选，依次填入空格。点海报中的格子可单独换图。照片仅在本机处理。</p><details><summary>也可以填写文字</summary><div class="line"><input id="memoryText" maxlength="60" placeholder="写下这个瞬间" aria-label="回忆文字"><button id="memoryAdd">填入</button></div></details></div>
+<form class="line" id="form"><input type="search" aria-label="搜索" id="q" placeholder="艺人、作品或 艺人 - 作品"><button class="primary" id="go">全球搜索</button></form>
 <p id="msg" role="status"></p><div id="list"></div>
 <div class="line"><button id="upload">批量选图</button><button id="custom">用输入文字填入</button><button id="undo">撤销</button></div>
 <div id="quick" style="display:none"><button onclick="document.querySelector('header').scrollIntoView()">查看海报</button><button onclick="$('save').click()">保存 PNG</button></div>
@@ -39,7 +59,8 @@ main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 <details><summary>匿名分析与反馈</summary>
 <p>自愿参与，不影响制作。允许后，Fanfolio 通过 Cloudflare（数据库位于北美西部）处理随机浏览器标识、操作事件、耗时、渠道、语言和设备类别，分析制作流程并改进搜索。网络服务商可处理连接 IP。事件保留约 90 天，删除后保留两天随机标识防止重传，本地待发送记录最长重试 24 小时。不上传照片、填表人、关键词或联系方式到分析服务。公开榜单另行授权。清除浏览器数据后无法找回删除凭据。</p>
 <p id="privacyNote" role="status"></p><button id="allow">允许匿名分析</button> <button id="forget">退出并删除数据</button>
-<div class="line"><select id="category" aria-label="反馈分类"><option value="search">搜索问题</option><option value="cover">封面问题</option><option value="export">导出问题</option><option value="layout">排版问题</option><option value="positive">喜欢这个工具</option></select><button id="feedback">提交匿名反馈</button></div></details></aside></main><div id="toast" role="status"></div>
+<div class="line"><select id="category" aria-label="反馈分类"><option value="search">搜索问题</option><option value="cover">封面问题</option><option value="export">导出问题</option><option value="layout">排版问题</option><option value="positive">喜欢这个工具</option></select><button id="feedback">提交匿名反馈</button></div></details></aside></main>
+<dialog id="artDialog" aria-labelledby="artTitle"><div class="line"><b id="artTitle"></b><button onclick="$('artDialog').close()">关闭</button></div><p id="artStatus" role="status"></p><div id="choices"></div><button id="artLocal">从相册选封面</button><input id="artFile" type="file" accept="image/*" hidden></dialog><div id="toast" role="status"></div>
 <script src="analytics.js"></script>
 <script>
 const $=s=>document.getElementById(s),c=document.querySelector('canvas'),x=c.getContext('2d'),el=t=>document.createElement(t)
@@ -83,6 +104,24 @@ b.restore();b.fillStyle=bg;b.beginPath();b.arc(300,300,53,0,7);b.fill();b.fillSt
 function entry(a,t,i,id){return {a,t,img:card(a,t,i),id,art:false}}
 function txt(t,X,Y,w,s,align='center',style='bold'){x.font=style+' '+s+'px Arial, Microsoft Yahei,sans-serif';x.textAlign=align;x.fillText(t,X,Y,w)}
 const titles=['我的2026年度听歌大赏','我的年度单曲大赏','我的年度追星回忆']
+function caption(r,left,top,width){
+ x.save()
+ const shade=x.createLinearGradient(0,top-210,0,top)
+ shade.addColorStop(0,'rgba(8,10,16,0)')
+ shade.addColorStop(.56,'rgba(8,10,16,.62)')
+ shade.addColorStop(1,'rgba(8,10,16,.86)')
+ x.fillStyle=shade;x.fillRect(left,top-210,width,210)
+ x.textAlign='center';x.shadowColor='#0008';x.shadowBlur=5
+ function line(label,y,size,weight,color){
+  x.fillStyle=color;x.font=weight+' '+size+'px Arial, Microsoft YaHei, sans-serif'
+  const chars=Array.from(label)
+  while(chars.length&&x.measureText(chars.join('')).width>width-50)chars.pop()
+  x.fillText(chars.join('')+(chars.length<Array.from(label).length?'…':''),left+width/2,y,width-30)
+ }
+ line(r.t,top-(r.a?65:33),49,600,'#fff')
+ if(r.a)line(r.a,top-20,35,400,'#eef0f4')
+ x.restore()
+}
 function draw(){
 let heading=$('title').value.trim()||titles[k],year=$('year').value.trim()
 if(heading===titles[0]||heading==='我的年度听歌大赏')heading='我的'+year+'年度听歌大赏'
@@ -95,9 +134,9 @@ let y0=414,dy=800,slots=$('slots');slots.style.top=y0/h*100+'%';slots.style.bott
 for(let i=0;i<n;i++){let X=96+i%3*736,Y=y0+Math.floor(i/3)*dy,r=picks[i],pad=blue?14:3
 if(!blue){x.lineWidth=6;x.strokeRect(X,Y,736,800);x.fillRect(X,Y+108,736,5)}
 txt(labels[i],X+368,Y+79,686,59)
-if(r){let w=736-2*pad,src=r.img,hh=src.height||src.naturalHeight,ww=src.width||src.naturalWidth,scale=Math.max(w/ww,684/hh);if(!r.art)x.drawImage(src,X+pad,Y+113,w,684);else x.drawImage(src,(ww-w/scale)/2,(hh-684/scale)/2,w/scale,684/scale,X+pad,Y+113,w,684);if(r.art&&r.t){x.fillStyle='#000c';x.fillRect(X+pad,Y+722,736-2*pad,75);x.fillStyle='white';txt(r.t+'  /  '+r.a,X+368,Y+775,680,42);x.fillStyle=ink}}
+if(r){let w=736-2*pad,src=r.img,hh=src.height||src.naturalHeight,ww=src.width||src.naturalWidth,scale=Math.max(w/ww,684/hh);if(!r.art)x.drawImage(src,X+pad,Y+113,w,684);else x.drawImage(src,(ww-w/scale)/2,(hh-684/scale)/2,w/scale,684/scale,X+pad,Y+113,w,684);if(r.art&&r.t)caption(r,X+pad,Y+797,736-2*pad)}
 else{x.globalAlpha=.17;txt('+',X+368,Y+504,300,155);x.globalAlpha=1}
-let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();analytics.start();pos=i;render();$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
+let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();analytics.start();pos=i;render();if(k===2){$('file').click();return}if(picks[pos]){$('progress').scrollIntoView({block:'center'});return}$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
 txt('Fanfolio',2304,h-65,480,65,'right','italic bold')
 }
 function taste(){
@@ -106,19 +145,99 @@ let t=$('taste');t.replaceChildren()
 if(!total||example){t.textContent=example?'开始选曲后，在这里查看你最常选的艺人。':'从曲库选取作品后自动统计，仅在本机计算。';return}
 let b=el('b');b.textContent=total+' 格 · '+m.size+' 组艺人';t.append(b)
 let p=el('p');p.textContent=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a,c])=>a+' × '+c).join('  /  ');t.append(p)}
-function render(){taste();$('report').replaceChildren();draw();$('current').textContent=labels[pos];$('label').value=labels[pos];$('num').textContent=(pos+1)+'/'+n;$('del').disabled=!picks[pos];$('undo').disabled=!stack.length;$('hint').textContent=(example?'示例使用往年作品和原创字卡，点击格子开始制作。':'已填 '+picks.slice(0,n).filter(Boolean).length+' / '+n+' 格 · 点选任意格修改')+' · 2400 × '+c.height}
+function render(){
+ $('changeArt').hidden=example||!picks[pos]?.t
+ $('moments').hidden=k!==2
+ $('upload').hidden=k===2
+ $('form').hidden=k===2
+ $('form').style.display=k===2?'none':''
+ $('list').hidden=$('msg').hidden=$('custom').hidden=k===2
+ taste();$('report').replaceChildren();draw();$('current').textContent=labels[pos];$('label').value=labels[pos];$('num').textContent=(pos+1)+'/'+n;$('del').disabled=!picks[pos];$('undo').disabled=!stack.length;$('hint').textContent=(example?'示例使用往年作品和原创字卡，点击格子开始制作。':'已填 '+picks.slice(0,n).filter(Boolean).length+' / '+n+' 格 · 点选任意格修改')+' · 2400 × '+c.height}
 function exitDemo(){if(example){example=false;$('demo').textContent='看看示例';restore({...backup,heading:$('title').value})}}
 $('demo').onclick=()=>{if(example){exitDemo();analytics.start();return};backup=snapshot();example=true;$('demo').textContent=backup.p.some(Boolean)?'返回编辑':'开始制作';picks=Array.from({length:12},(_,i)=>entry(catalog[i].a,k===1?catalog[i].s:catalog[i].t,i));render()}
 function put(r){exitDemo();remember();const replaced=!!picks[pos];picks[pos]=r;analytics.fill(replaced,r.req||null,r.req?'global':r.a?'local':r.t?'text':'photo');if(!analytics.variant('A'))for(let j=1;j<n;j++){let m=(pos+j)%n;if(!picks[m]){pos=m;break}}render();if(matchMedia('(max-width:760px)').matches&&document.activeElement?.closest('#list')){$('q').blur();$('form').scrollIntoView({block:'start'})}}
-function item(r){let b=el('button'),img=el('img'),s=el('span'),a=el('small');img.alt='';img.src=r.img.toDataURL();s.textContent=r.t;a.textContent=r.a+' · 原创字卡';s.append(a);b.append(img,s);$('list').append(b);b.onclick=()=>put(r)
-if(!r.id)return
-a.textContent=r.a+' · 封面加载中'
-const load=analytics.begin('cover',loadedCovers.has(r.id)?'cache':'network');cover(r.id).then(pic=>{
- load.end(pic?'ok':'error')
- if(!pic){a.textContent=r.a+' · 原创字卡';return}
- r.img=pic;r.art=true;img.replaceWith(pic.cloneNode());a.textContent=r.a+' · 封面'
- if(picks.includes(r))draw()
-})
+const preferred=new Map([['d685037e-a15f-4cd1-8bad-16225120fa58','release/d9d99d39-93ce-4d65-b15a-4a0d77f220d8']])
+function sources(r){
+ return [...new Set([preferred.get(r.id),r.id,...(r.groupIds||[]),...(r.versions||[])].filter(Boolean))]
+}
+async function loadArt(r,img,label){
+ const keys=sources(r)
+ if(!keys.length)return
+ const load=analytics.begin('cover',loadedCovers.has(keys[0])?'cache':'network')
+ label.textContent=r.a+' · 封面加载中'
+ for(const key of keys.slice(0,3)){
+  const pic=await cover(key)
+  if(pic){
+   load.end('ok')
+   r.img=pic;r.art=true;r.coverKey=key
+   img.replaceWith(pic.cloneNode());label.textContent=r.a+' · 封面'
+   if(picks.includes(r))draw()
+   return
+  }
+  if(!img.isConnected&&!picks.includes(r))break
+ }
+ load.end('error');label.textContent=r.a+' · 原创字卡'
+}
+function item(r){
+ const b=el('button'),img=el('img'),s=el('span'),a=el('small')
+ img.alt='';img.src=r.img.toDataURL();s.textContent=r.t;a.textContent=r.a+' · 原创字卡'
+ s.append(a)
+ if(r.detail){const detail=el('small');detail.textContent=r.detail;s.append(detail)}
+ b.append(img,s);$('list').append(b);b.onclick=()=>put(r)
+ loadArt(r,img,a)
+}
+let artSlot=-1,artQuery=0
+function swapArt(pic,key){
+ const old=picks[artSlot]
+ if(!old||!$('artDialog').open)return
+ remember()
+ picks[artSlot]={...old,img:pic,art:true,coverKey:key}
+ $('artDialog').close();render()
+}
+function addOption(key,label,old){
+ const button=el('button')
+ button.textContent=label;button.disabled=true
+ $('choices').append(button)
+ const op=analytics.begin('cover',loadedCovers.has(key)?'cache':'network')
+ cover(key).then(pic=>{
+  op.end(pic?'ok':'error')
+  if(!pic){button.remove();return}
+  button.prepend(pic.cloneNode());button.disabled=false
+  if(old.coverKey===key)button.setAttribute('aria-pressed','true')
+  button.onclick=()=>swapArt(pic,key)
+ })
+}
+$('changeArt').onclick=async()=>{
+ artSlot=pos
+ const old=picks[pos],choices=$('choices')
+ choices.replaceChildren();$('artTitle').textContent=old.t
+ $('artDialog').showModal()
+ const seen=new Set(),add=(key,label)=>{
+  if(key&&!seen.has(key)){seen.add(key);addOption(key,label,old)}
+ }
+ add(preferred.get(old.id),'全球数字版')
+ add(old.id,'发行组默认')
+ for(const key of (old.groupIds||[]).slice(0,3))add(key,'其他收录')
+ for(const key of (old.versions||[]).slice(0,2))add(key,'发行版')
+ $('artStatus').textContent=old.id?'正在查询其他发行版…':'也可从相册选择自己的图片'
+ if(!old.id)return
+ const stamp=++artQuery
+ try{
+  const data=await searchMusic('https://musicbrainz.org/ws/2/release?release-group='+old.id+'&fmt=json&limit=100&inc=media&status=official')
+  if(artQuery!==stamp)return
+  if(!choices.isConnected||!$('artDialog').open||picks[artSlot]!==old)return
+  const rows=data.releases.filter(v=>mbid(v.id)&&v['cover-art-archive']?.front).sort((a,b)=>editionScore(b)-editionScore(a))
+  for(const v of rows){
+   if(seen.size>=9)break
+   add('release/'+v.id,[v.country==='XW'?'全球':v.country,v.media?.[0]?.format==='Digital Media'?'数字版':v.media?.[0]?.format,v.disambiguation].filter(Boolean).join(' · ')||'其他版本')
+  }
+  $('artStatus').textContent='仅展示可加载的正面图，部分发行版可能同图。'
+ }catch{if(picks[artSlot]===old)$('artStatus').textContent='其他版本暂不可用，可从相册选择。'}
+}
+$('artLocal').onclick=()=>$('artFile').click()
+$('artFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value=''
+ if(f)try{swapArt(await readPhoto(f),'local')}catch{toast('图片无法读取，请换一张')}
 }
 const covers=new Map(),loadedCovers=new Set()
 function cover(id){
@@ -132,7 +251,7 @@ function cover(id){
     const timer=setTimeout(()=>{resolve(false);pic.removeAttribute('src')},10000)
     pic.onload=()=>{clearTimeout(timer);resolve(true)}
     pic.onerror=()=>{clearTimeout(timer);resolve(false)}
-    pic.src='https://coverartarchive.org/release-group/'+id+'/front-'+size
+    pic.src='https://coverartarchive.org/'+(id.startsWith('release/')?id:'release-group/'+id)+'/front-'+size
    })
    if(ok){if(covers.has(id))loadedCovers.add(id);pic.alt='';return pic}
   }
@@ -142,43 +261,143 @@ function cover(id){
  covers.set(id,pending)
  return pending
 }
-let searchController
+let searchController,previousRequest=0
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function searchMusic(url){
  const endpoint=new URL(url)
- const term=endpoint.searchParams.get('query')
- const field=endpoint.pathname.endsWith('/recording')?'recording':'releasegroup'
+ const query=endpoint.searchParams.get('query')
+ const song=endpoint.pathname.endsWith('/recording')
+ const rows=song?'recordings':'release-groups'
+ const strict=query?.includes(' AND primarytype:album')||query?.includes(' AND (tag:')
+ const broad=strict?query.split(' AND ')[0]:query
+ const term=broad?.split('"')[1]
+ const generic=term&&!broad.includes(' AND ')?'artist:"'+term+'" OR '+(song?'recording':'releasegroup')+':"'+term+'"':broad
  searchController?.abort()
  const controller=searchController=new AbortController()
- for(let attempt=0;attempt<3;attempt++){
-  if(attempt===1&&term){
-   endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:'artist:"'+term+'" OR '+field+':"'+term+'"'})
+ let relaxed=false
+ for(let attempt=0;attempt<4;attempt++){
+  if(query){
+   const expr=relaxed?(attempt===3?generic:broad):query
+   endpoint.searchParams.set('query',expr)
   }
-  if(attempt===2&&term)endpoint.search=new URLSearchParams({fmt:'json',limit:12,query:field+':"'+term+'" OR artist:"'+term+'"'})
-  const res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])})
-  if(res.ok)return res.json()
-  const wait=Math.max(1300*(attempt+1),Number(res.headers.get('Retry-After'))*1000)
-  if(![429,502,503,504].includes(res.status)||attempt===2||!(wait<=5000))throw Error('HTTP '+res.status)
-  await new Promise(resolve=>setTimeout(resolve,wait))
+  const wait=1100-(Date.now()-previousRequest)
+  if(wait>0)await pause(wait)
   controller.signal.throwIfAborted()
+  previousRequest=Date.now()
+  const res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8500)])})
+  if(res.ok){
+   const data=await res.json()
+   if(attempt<3&&query&&!relaxed&&((strict&&!data[rows]?.some(v=>norm(v.title)===norm(term)))||(!strict&&!data[rows]?.length&&generic!==query))){relaxed=true;if(!strict)attempt=2;continue}
+   return data
+  }
+  const delay=Math.max(1350+attempt*700,Number(res.headers.get('Retry-After'))*1000)
+  if(![429,502,503,504].includes(res.status)||attempt===3||!(delay<=5000))throw Error('HTTP '+res.status)
+  await pause(delay)
  }
 }
-const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
-function local(){searchController?.abort();seq++;$('list').replaceChildren();let q=norm($('q').value),v=catalog.filter(d=>(k!==1||d.s)&&norm(d.r).includes(q));$('msg').textContent=v.length?'内置选集 · 点击填入，自动跳到下一空格':'内置选集无结果，试试全球搜索或直接填入文字';for(let d of v)item(entry(d.a,k===1?d.s:d.t,d.i,q?d.id:null))}
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+const groups=[
+ ['95663592-1447-4579-90f7-c94733476667','ENHYPEN','엔하이픈','符'],
+ ['a223958d-5c56-4b2c-a30a-87e357bc121b','周杰倫','周杰伦','Jay Chou'],
+ ['b539e453-c4fe-47e3-8a07-8517eac74429','宇多田ヒカル','宇多田光','Hikaru Utada','Utada Hikaru'],
+ ['a74b1b7f-71a5-4011-9441-d0b5e4122711','Radiohead','电台司令','電台司令'],
+ ['b51c672b-85e0-48fe-8648-470a2422229f','aespa','에스파','吒','æspa']
+]
+const aliases=new Map()
+for(const [id,name,...alts] of groups)for(const term of [name,...alts])aliases.set(norm(term),{id,name})
+for(const d of catalog){
+ const alt=d.r.split('|')[3]||''
+ for(const term of [d.a,alt,...alt.split(' ').filter(t=>/^[^a-z0-9]+$/i.test(t))]){
+  if(term&&!aliases.has(norm(term)))aliases.set(norm(term),{name:d.a})
+ }
+}
+const cleanTerm=q=>q.normalize('NFKC').replace(/[+!^~*?:{}()\[\]"\/\\&|]/g,' ').trim().slice(0,160)
+function musicUrl(q,song){
+ const alias=aliases.get(norm(q)),field=song?'recording':'releasegroup'
+ const root='https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'
+ if(!song&&alias?.id)return root+'artist='+alias.id+'&fmt=json&limit=50&inc=artist-credits'
+ const parts=q.split(/\s+[–—-]\s+/).map(cleanTerm)
+ const term=cleanTerm(alias?.name||q)
+ const query=parts.length===2&&parts.every(Boolean)?'artist:"'+(aliases.get(norm(parts[0]))?.name||parts[0])+'" AND '+field+':"'+parts[1]+'"':
+  alias?'artist:"'+term+'"':field+':"'+term+'"'
+ let filter=''
+ if(!alias&&parts.length===1&&!/\s/.test(term)&&term.length<=18){
+  filter=song?' AND (tag:pop OR tag:rock OR tag:soul OR tag:kpop) AND status:official':' AND primarytype:album'
+ }
+ return root+new URLSearchParams({query:query+filter,fmt:'json',limit:100})
+}
+const mbid=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s)
+const albumWeight=v=>({Album:10,EP:8,Single:5}[v?.['primary-type']]||0)
+function editionScore(v){
+ return (v.status==='Official'?20:0)+(v.country==='XW'?12:0)+(v.media?.some(m=>m.format==='Digital Media')?10:0)
+  +albumWeight(v['release-group'])-(v.disambiguation?8:0)-(/special|deluxe|limited|remix|live|instrumental/i.test(v.disambiguation||'')?25:0)
+}
+function rankMusic(rows,q,song){
+ const found=new Map(),term=norm(q.split(/\s+[–—-]\s+/).at(-1))
+ for(const d of rows){
+  const credits=d['artist-credit']||[],a=credits.map(o=>o.name||o.artist?.name).join(' · ')||'未知艺人'
+  const title=d.title?.trim()
+  if(!title)continue
+  const releases=[...(d.releases||[])].sort((a,b)=>editionScore(b)-editionScore(a))
+  const rel=releases.find(v=>mbid(v['release-group']?.id)),id=song?rel?.['release-group'].id:d.id
+  const base=title.replace(/(?:\s+|\s*[-–—(\[]\s*)[(\[]?(?:\d{4}\s+)?(?:remaster(?:ed)?|deluxe|expanded|anniversary)(?:\s+(?:edition|version|\d{4}))*[)\]]?$/i,'').trim()||title
+  const type=song?'':d['primary-type']||''
+  const variant=[d.disambiguation,...(d['secondary-types']||[])].join(' ').match(/live|remix|instrumental|karaoke|demo|acoustic/i)?.[0]?.toLowerCase()||''
+  const key=JSON.stringify([credits.map(o=>o.artist?.id||norm(o.name||a)),norm(base||title),type,variant])
+  const score=Number(d.score||0)+(norm(title)===term?90:0)+(norm(a)===term?40:0)+albumWeight(d)
+    +(song?Math.min(60,12*Math.log2(1+releases.length))+editionScore(rel||{}):Math.min(30,d.count||d['release-count']||d.releases?.length||0))
+    +(id?5:0)-(variant?30:0)-(base!==title?18:0)-(d['secondary-types']?.includes('Compilation')?20:0)
+  const year=d['first-release-date']?.slice(0,4)||rel?.date?.slice(0,4)
+  const detail=[year,song?rel?.title:({Album:'专辑',Single:'单曲',EP:'EP'}[type]||type),variant||d.disambiguation].filter(Boolean).join(' · ')
+  const groupIds=(song?releases.map(v=>v['release-group']?.id):[id]).filter(mbid)
+  const versions=releases.filter(v=>mbid(v.id)&&v.status!=='Bootleg').map(v=>'release/'+v.id)
+  const old=found.get(key)
+  const candidate={a,title,id:mbid(id)?id:null,score,detail,groupIds,versions}
+  const best=!old||old.score<score?candidate:old
+  if(old){
+   const other=best===old?candidate:old
+   best.groupIds=[...new Set([...best.groupIds,...other.groupIds])]
+   best.versions=[...new Set([...best.versions,...other.versions])]
+  }
+  found.set(key,best)
+ }
+ return [...found.values()].sort((a,b)=>b.score-a.score).slice(0,12).map((d,i)=>Object.assign(entry(d.a,d.title,i,d.id),d))
+}
+function local(){searchController?.abort();seq++;$('list').replaceChildren();if(k===2)return;let q=norm($('q').value);q=norm(aliases.get(q)?.name||q);let v=catalog.filter(d=>(k!==1||d.s)&&norm(d.r).includes(q));$('msg').textContent=v.length?'内置选集 · 点击填入，自动跳到下一空格':'内置选集无结果，试试全球搜索或直接填入文字';for(let d of v)item(entry(d.a,k===1?d.s:d.t,d.i,q?d.id:null))}
 $('q').oninput=local
 $('form').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim();if(!q)return local();if(Date.now()-last<1150)return toast('请稍等一秒再搜索');last=Date.now();analytics.start();const op=analytics.begin('search',k===1?'song':'album');let token=++seq,song=k===1
 $('msg').textContent='正在搜索 MusicBrainz…'
 try{
-const artist=!song&&/^(enhypen|엔하이픈|符)$/i.test(q)?'95663592-1447-4579-90f7-c94733476667':null
-const data=await searchMusic(artist?
- 'https://musicbrainz.org/ws/2/release-group?artist='+artist+'&fmt=json&limit=12&inc=artist-credits':
- 'https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'+new URLSearchParams({query:q.replace(/[+!^~*?:{}()\[\]"/\\]/g,' ').trim()||q,fmt:'json',limit:12}));if(token!==seq)return op.end('abort')
-let found=new Set(),out=[];for(let d of data[song?'recordings':'release-groups']){let a=(d['artist-credit']||[]).map(o=>o.name||o.artist?.name).join(' / ')||'未知艺人',id=song?d.releases?.find(v=>v['release-group']?.id)?.['release-group'].id:d.id;if(found.has(a+d.title))continue;found.add(a+d.title);out.push(entry(a,d.title,out.length,/^[a-f0-9-]{36}$/i.test(id)?id:null))}
+const artist=!song&&aliases.get(norm(q))?.id
+const data=await searchMusic(musicUrl(q,song))
+if(token!==seq)return op.end('abort')
+const out=rankMusic(data[song?'recordings':'release-groups'],q,song)
 op.end('ok',out.length);for(const row of out)row.req=op.request_id;
-if(out.length){$('list').replaceChildren();out.forEach(item)}$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+' · 缺少封面时使用原创字卡':'未找到，试试原文或直接填入文字'
+$('list').replaceChildren();out.forEach(item);$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+' · 选中已填格可换封面':'未找到，试试原文或直接填入文字'
 }catch(err){op.end(err.name==='TimeoutError'?'timeout':token!==seq?'abort':'error');if(token===seq){local();$('msg').textContent='MusicBrainz 暂不可用'+(err.message.startsWith('HTTP ')?'（'+err.message+'）':'')+'，已切回内置选集。请稍后重试或粘贴图片。'}}}
 $('custom').onclick=()=>{let t=$('q').value.trim();if(!t)return toast('先在搜索框输入作品名');put(entry('',t,pos))}
-$('upload').onclick=()=>$('file').click()
-async function files(fs){exitDemo();let count=0;for(let f of fs){if(count>=n)break;try{let img=await createImageBitmap(f),z=el('canvas');z.width=z.height=800;let w=Math.min(img.width,img.height);z.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-w)/2,w,w,0,0,800,800);img.close();put({img:z,art:true});count++;if(picks.slice(0,n).every(Boolean))break}catch{toast('无法读取该图片，请换用 PNG 或 JPG')}}}
+$('memoryAdd').onclick=()=>{
+ const value=$('memoryText').value.trim()
+ if(!value)return toast('请先填写文字')
+ put(entry('',value,pos));$('memoryText').value=''
+}
+$('photo').onclick=$('upload').onclick=()=>$('file').click()
+async function readPhoto(f){
+ const img=await createImageBitmap(f),z=el('canvas')
+ try{
+  z.width=z.height=900
+  const w=Math.min(img.width,img.height)
+  z.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-w)/2,w,w,0,0,900,900)
+  return z
+ }finally{img.close()}
+}
+async function files(fs){
+ exitDemo()
+ for(const f of fs.slice(0,n)){
+  try{put({img:await readPhoto(f),art:true});if(picks.slice(0,n).every(Boolean))break}
+  catch{toast('无法读取该图片，请换用 PNG 或 JPG')}
+ }
+}
 $('file').onchange=e=>{files([...e.target.files]);e.target.value=''}
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();files([...e.clipboardData.files])}}
 $('kind').onchange=e=>{let v=e.target.selectedIndex;exitDemo();remember();if(titles.includes($('title').value))$('title').value=titles[v];k=v;$('kind').selectedIndex=k;labels=themes[k].slice();picks=Array(12).fill(null);pos=0;render();local();analytics.reset()}
