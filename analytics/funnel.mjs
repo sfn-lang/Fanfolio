@@ -19,7 +19,7 @@ WITH raw AS (
  json_extract(payload,'$.method') AS method,json_extract(payload,'$.utm_source') AS src,
  json_extract(payload,'$.device_type') AS device,
  date(ts/1000,'unixepoch','+8 hours') AS day
- FROM events WHERE ts>=?1 AND ts<?2 AND json_extract(payload,'$.environment')='production'
+ FROM events WHERE ts>=?1 AND ts<?2 AND json_extract(payload,'$.environment')='production' AND (coalesce(json_extract(payload,'$.surface'),'editor')='editor' OR json_extract(payload,'$.name') IN ('preset_apply','showcase_view'))
 ), base AS (
  SELECT * FROM raw WHERE (?3='' OR src=?3) AND (?4='' OR device=?4)
 ), works AS (
@@ -31,8 +31,8 @@ WITH raw AS (
  max(CASE WHEN ev='export_result' AND method<>'demo' AND status IN ('requested','copied') THEN ts END) AS exported
  FROM base WHERE work IS NOT NULL GROUP BY uid,session,work,src,device
 ), actions AS (
- SELECT uid,src,device,day,ev FROM base WHERE ev IN ('page_view','cover_change_open','album_pick_open')
- OR (ev IN ('cover_change_result','album_pick_result') AND status='ok')
+ SELECT uid,src,device,day,ev FROM base WHERE ev IN ('page_view','cover_change_open','album_pick_open','preset_apply','showcase_view','view_switch')
+ OR (ev IN ('cover_change_result','album_pick_result','cover_rank_result') AND status='ok')
  UNION ALL SELECT uid,src,device,day,j.value FROM works
  JOIN json_each(json_array(
   CASE WHEN started IS NOT NULL THEN 'start' END,
@@ -46,5 +46,5 @@ WITH raw AS (
  FROM actions CROSS JOIN json_each('["total","day","channel","device"]') j
 )
 SELECT dim,label,count(CASE WHEN ev='page_view' THEN 1 END) AS pv,
-${['page_view','start','fill','complete','export','any_export','cover_change_open','cover_change_result','album_pick_open','album_pick_result'].map(k=>"count(DISTINCT CASE WHEN ev='"+k+"' THEN uid END) AS "+k).join(',')}
+${['page_view','start','fill','complete','export','any_export','cover_change_open','cover_change_result','album_pick_open','album_pick_result','view_switch','cover_rank_result','preset_apply','showcase_view'].map(k=>"count(DISTINCT CASE WHEN ev='"+k+"' THEN uid END) AS "+k).join(',')}
 FROM dims GROUP BY dim,label ORDER BY dim,label DESC`

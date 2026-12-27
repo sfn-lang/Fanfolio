@@ -14,7 +14,7 @@ const analytics=(()=>{
  const uuid=()=>crypto.randomUUID()
  const allowed=(k,list)=>list.includes(params.get(k))?params.get(k):'direct'
  const source=allowed('utm_source',['share','wechat','weibo','xiaohongshu','github','douyin','bilibili'])
- const campaign=allowed('utm_campaign',['template','launch','beta','portfolio'])
+ const campaign=allowed('utm_campaign',['template','launch','beta','portfolio','showcase'])
  const sid=uuid(), activeExperiment='' // enable one reviewed experiment at a time
  let initialized=false,uid=get('uid'),creation=null,completed=false,group='off',seen=new Set()
  let timer,attempt=0,busy=false,queue=[]
@@ -38,8 +38,9 @@ const analytics=(()=>{
  }
  function track(name,fields={}){
   if(!initialized||upload&&!consent())return
-  const e={name,event_id:uuid(),anonymous_id:uid||sid,session_id:sid,creation_id:creation,request_id:null,
-   timestamp:Date.now(),app_version:'0.4.3',environment,experiment_group:group,
+  const surface=typeof showing!=='undefined'&&showing?'showcase':typeof preset!=='undefined'&&preset?'preset':'editor'
+  const e={name,surface,view_mode:typeof mode==='string'?mode:'list',event_id:uuid(),anonymous_id:uid||sid,session_id:sid,creation_id:creation,request_id:null,
+   timestamp:Date.now(),app_version:'0.5.0',environment,experiment_group:group,
    device_type:innerWidth<=760?'mobile':'desktop',language:navigator.language.slice(0,2).toLowerCase(),
    utm_source:source,utm_campaign:campaign,template:[k,n,$('look').selectedIndex].join('-'),...fields}
   if(!upload){debug.push(e);if(debug.length>500)debug.shift();return}
@@ -49,6 +50,8 @@ const analytics=(()=>{
  function view(){
   if(activeExperiment&&uid)group=activeExperiment+(parseInt(uid[0],16)<8?'0':'1')
   track('page_view');track('template_view')
+  if(typeof showing!=='undefined'&&showing)track('showcase_view')
+  if(typeof preset!=='undefined'&&preset)track('preset_apply')
   if(source==='share')track('referral_visit')
  }
  function variant(key){

@@ -1,0 +1,33 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:844}})
+  const group='a1111111-1111-4111-8111-111111111111'
+  const ids=[1,2,3,4,5].map(n=>n+group.slice(1))
+  let calls=0
+  await p.route('https://musicbrainz.org/**',async r=>{
+   calls++
+   const releases=ids.map((id,i)=>({id,status:'Official',country:i===1?'JP':'XW',media:[{format:'Digital Media'}],disambiguation:i===0?'member special edition':'','cover-art-archive':{front:i!==2}}))
+   releases[3].status='Bootleg'
+   await r.fulfill({json:{releases}})
+  })
+  await p.route('https://coverartarchive.org/**',r=>r.fulfill({path:'preview0.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}}))
+  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href)
+  await p.evaluate(id=>put(entry('Artist','Album',0,id)),group)
+  await p.waitForFunction(()=>picks[0]?.autoKey)
+  assert.equal(await p.evaluate(()=>picks[0].autoKey),'release/'+ids[4])
+  assert.equal(await p.evaluate(()=>analytics.debug.filter(e=>e.name==='cover_rank_result'&&e.status==='ok').length),1)
+  await p.evaluate(async id=>{await editions(id)},group)
+  assert.equal(calls,1)
+  await p.evaluate(async id=>{
+   const r=entry('Artist','Other',1,id)
+   put(r);artSlot=1;$('artDialog').showModal();swapArt(card('Local','Cover',3),'local')
+   await editions(id)
+  },'b'+group.slice(1))
+  assert.equal(await p.evaluate(()=>picks[1].coverKey),'local')
+  assert.equal(await p.evaluate(()=>fronts([{id:'x',status:'Official'}]).length),0)
+  console.log('PASS verified front, edition ranking, cache and manual override')
+ }finally{await browser.close()}
+})()

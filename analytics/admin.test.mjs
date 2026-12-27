@@ -30,8 +30,14 @@ insert('c','direct','desktop',full,'test')
 insert('d','weibo','mobile',full,'development')
 insert('e','weibo','mobile',full,'qa')
 insert('f','weibo','mobile',full,'production',now-9*86400000)
+for(const surface of ['showcase','preset']){
+ for(const name of [...full,surface==='showcase'?'showcase_view':'preset_apply']){
+  db.prepare('INSERT INTO events VALUES(?,?,?,?)').run(crypto.randomUUID(),surface,now,JSON.stringify({name,surface,environment:'production',device_type:'mobile',utm_source:'weibo',session_id:surface,creation_id:surface}))
+ }
+}
 const result=async q=>(await (await request('/admin/data'+q,cookie)).json()).find(r=>r.dim==='total')
 const all=await result('')
+assert.equal(all.preset_apply,1);assert.equal(all.showcase_view,1)
 assert.deepEqual([all.page_view,all.start,all.complete,all.export,all.any_export,all.cover_change_result],[2,2,1,1,2,1])
 assert.equal((await result('?channel=weibo&device=mobile')).export,1)
 assert.equal(await result('?channel=weibo&device=desktop'),undefined)

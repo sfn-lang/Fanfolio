@@ -11,6 +11,7 @@ const D=86400000,end=Date.parse((date||day(Date.now()-D))+'T00:00:00+08:00')+D
 assert(Number.isFinite(end))
 const ids=new Set(),bad=[],first=new Map(),exposed=new Map()
 const all=rows.filter(e=>{
+ if(e.surface&&e.surface!=='editor')return false
  if(e.environment!==(qa?'qa':'production')||ids.has(e.event_id)||!Number.isFinite(e.timestamp)){bad.push(e.event_id);return false}
  ids.add(e.event_id)
  if(e.name==='experiment_exposure'&&e.experiment_group===group&&!exposed.has(e.anonymous_id))exposed.set(e.anonymous_id,e.timestamp)

@@ -33,7 +33,7 @@ export function dashboard(nonce){
  <section><div class="row"><h2>分组对比</h2><nav><button data-dim="channel">渠道</button><button data-dim="device">设备</button><button data-dim="day">日期</button></nav></div>
  <div id="scroll"><table><thead><tr><th id="group"></th><th>访客</th><th>开始</th><th>首格</th><th>完成</th><th>完成后导出</th><th>导出率</th></tr></thead><tbody id="rows"></tbody></table></div>
  <p>按制作开始日归属，跨分组可能重复。手机宽度指不超过 760 像素。</p></section>
- <section><h2>素材操作人数</h2><p id="art"></p><p id="album"></p></section></div>
+ <section><h2>素材操作人数</h2><p id="art"></p><p id="album"></p><p id="views"></p><p id="promo"></p></section></div>
  <p>北京时间 · 仅含已同意分析的生产数据 · 本页在前台每 5 分钟更新</p>
  <script nonce="${nonce}">(${client.toString()})(${JSON.stringify(labels)})</script>`,nonce)
 }
@@ -72,6 +72,8 @@ function client(labels){
   $('extra').textContent='含未填满作品的导出人数为 '+t.any_export
   $('art').textContent='换封面　打开 '+t.cover_change_open+' 人，应用 '+t.cover_change_result+' 人'
   $('album').textContent='相册选图　打开 '+t.album_pick_open+' 人，读取成功 '+t.album_pick_result+' 人'
+  $('views').textContent='切换视图 '+t.view_switch+' 人，自动选用发行版封面 '+t.cover_rank_result+' 人'
+  $('promo').textContent='浏览样例 '+t.showcase_view+' 人，载入预填 '+t.preset_apply+' 人（不计入空白制作漏斗）'
   group()
  }
  async function update(){

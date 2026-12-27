@@ -11,6 +11,7 @@ function check(uid,date,expect){
  assert(rows.every(r=>JSON.parse(r.payload).environment==='qa'))
  if(expect){
   const names=rows.map(r=>JSON.parse(r.payload)).filter(e=>e.status==='ok').map(e=>e.name)
+  assert(rows.some(r=>JSON.parse(r.payload).name==='view_switch'))
   assert(names.includes('album_pick_result')&&names.includes('cover_change_result'))
  }
  const [{leaks}]=query("SELECT count(*) leaks FROM events WHERE uid='"+uid+"' OR json_extract(payload,'$.environment')!='production'")
@@ -42,7 +43,7 @@ function check(uid,date,expect){
   uid=await p.evaluate(()=>localStorage.getItem('ffQA.uid'))
   assert.match(uid,/^[0-9a-f-]{36}$/)
   date=new Date(Date.now()+28800000).toISOString().slice(0,10)
-  await p.click('#demo');await p.locator('#list button').first().click()
+  await p.click('#demo');await p.click('[data-view=gallery]');await p.locator('#list button').first().click()
   await p.locator('#slots button').first().tap()
   await p.tap('#changeArt')
   const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.tap('#artLocal')])
