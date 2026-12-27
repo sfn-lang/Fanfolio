@@ -4,7 +4,11 @@
 
 [在线制作](https://sfn-lang.github.io/Fanfolio/) · [产品需求](docs/PRD.md) · [指标](docs/METRICS.md) · [隐私和运维](docs/TRACKING.md) · [实验设计](docs/EXPERIMENTS.md)
 
-## 运行 0.4.3
+[浏览年度榜单样例](https://sfn-lang.github.io/Fanfolio/?showcase=pf25) · [用榜单预填](https://sfn-lang.github.io/Fanfolio/?preset=pf25) · [查看媒体原榜](https://pitchfork.com/features/lists-and-guides/best-albums-2025/)
+
+默认列表，可一键切换封面画廊。浏览器只记住视图选择。选入后会按需查询官方发行正面图，优先全球数字版。手动换封面始终优先。
+
+## 运行 0.5.0
 
 直接打开 index.html 即可编辑。使用 Node.js 24 和 Chrome 进行开发，在仓库根目录执行以下命令。
 

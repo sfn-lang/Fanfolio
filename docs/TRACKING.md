@@ -59,3 +59,9 @@
 |album_pick_result|ok 表示读入至少 1 张，count 最多 12；全部读取失败记 error；浏览器提供 cancel 时记 abort|
 
 每对操作保留同一 request_id。相册换封面会产生两类事件，不能相加当成两位用户。粘贴不是打开相册。未回报取消的浏览器可能只有打开事件。分析模块不读取照片、文件名和作品详情。开发者使用 ?developer=1，其他标签也会停发。各浏览器首次体验需单独标记，未标记且主动同意的个人访问无法自动识别。普通自动化不发送；专用验收使用独立表。
+
+## 0.5.0 · 浏览与封面
+
+新增 surface（editor、showcase、preset）与 view_mode（list、gallery）。view_switch 只在用户实际切换时记录；载入已记住的模式不计切换。浏览器存储键 fanfolio.view 与自愿分析分离。受限存储环境退回本次页面内切换。cover_rank_result 表示选中后的发行版优化返回 ok、unchanged 或 error，不含发行 ID、艺人名或关键词。showcase_view 与 preset_apply 对应只读样例和预填页面，不是用户亲手完成。使用 utm_campaign=showcase 及既有渠道白名单。样例页仅对已经同意的浏览器记录事件，不追补历史操作。
+
+验收脚本增加视图切换验证。新旧事件由服务端版本白名单校验，QA 路径与 production 分离。
