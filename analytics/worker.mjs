@@ -1,9 +1,10 @@
+import {admin} from './admin.mjs'
 const site='https://sfn-lang.github.io'
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v)
-const names='page_view template_view create_start search_submit search_result asset_select cover_load slot_fill slot_replace template_complete export_click export_result share_start share_result referral_visit vote_submit match_result feedback_submit experiment_exposure'.split(' ')
+const names='page_view template_view create_start search_submit search_result asset_select cover_load slot_fill slot_replace template_complete export_click export_result share_start share_result referral_visit vote_submit match_result feedback_submit experiment_exposure cover_change_open cover_change_result album_pick_open album_pick_result'.split(' ')
 const fields='name event_id anonymous_id session_id creation_id request_id timestamp app_version environment experiment_group device_type language utm_source utm_campaign template method status count ms category'.split(' ')
 const options={
- method:'song album local global text photo cache network demo download copy native fallback link',
+ method:'song album local global text photo cache network demo download copy native fallback link picker group edition slot cover memory batch',
  status:'ok error abort timeout empty requested copied resolved manual',
  category:'cover search export layout positive',
  utm_source:'direct share wechat weibo xiaohongshu github douyin bilibili',
@@ -12,17 +13,27 @@ const options={
 export function valid(e,now=Date.now(),environment='production'){
  if(!e||!names.includes(e.name)||Object.keys(e).some(k=>!fields.includes(k)))return false
  if(![e.anonymous_id,e.event_id,e.session_id].every(uuid)||![e.request_id,e.creation_id].every(v=>v===null||uuid(v)))return false
- if(e.environment!==environment||!['0.4.1','0.4.2'].includes(e.app_version)||!Number.isSafeInteger(e.timestamp)||e.timestamp<now-86400000||e.timestamp>now+300000)return false
+ if(e.environment!==environment||!['0.4.1','0.4.2','0.4.3'].includes(e.app_version)||!Number.isSafeInteger(e.timestamp)||e.timestamp<now-86400000||e.timestamp>now+300000)return false
  if(![e.language,e.template,e.experiment_group].every(v=>typeof v==='string')||!/^([a-z]{2})$/.test(e.language)||!/^([0-2])-(9|12)-[01]$/.test(e.template)||! /^(off|[A-E][01])$/.test(e.experiment_group))return false
  for(const [k,list] of Object.entries(options))if((k in e||['utm_source','utm_campaign','device_type'].includes(k))&&!list.split(' ').includes(e[k]))return false
  for(const k of ['count','ms'])if(k in e&&(!Number.isSafeInteger(e[k])||e[k]<0||e[k]>(k==='ms'?86400000:12)))return false
  if(/^(search_|export_|share_|cover_load)/.test(e.name)&&(!e.request_id||!e.method))return false
  if(/^(search_result|export_result|share_result|cover_load)$/.test(e.name)&&(!e.status||e.ms==null||e.count==null))return false
  if(/^(slot_|template_complete|create_start|asset_select)/.test(e.name)&&!e.creation_id)return false
+ if(/^(cover_change|album_pick)_/.test(e.name)){
+  const cover=e.name.startsWith('cover_change')
+  const open=e.name.endsWith('_open')
+  if(!e.request_id)return false
+  if(cover?(open||e.status!=='ok'?e.method!=='picker':!['local','group','edition'].includes(e.method)):!['slot','memory','batch','cover'].includes(e.method))return false
+  if(open)return e.count===undefined&&e.status===undefined
+  return e.status==='ok'?e.count>=1&&(!cover||e.count===1):['abort','error'].includes(e.status)&&e.count===0
+ }
  return e.name!=='feedback_submit'||!!e.category
 }
 export default {
- async fetch(req,{DB}){
+ async fetch(req,env){
+  if(new URL(req.url).pathname.startsWith('/admin'))return admin(req,env)
+  const {DB}=env
   const headers={'Access-Control-Allow-Origin':site,'Cache-Control':'no-store'}
   const reply=status=>new Response(null,{status,headers})
   if(req.method!=='POST'||req.headers.get('Origin')!==site)return reply(403)

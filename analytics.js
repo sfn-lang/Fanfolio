@@ -19,7 +19,7 @@ const analytics=(()=>{
  let initialized=false,uid=get('uid'),creation=null,completed=false,group='off',seen=new Set()
  let timer,attempt=0,busy=false,queue=[]
  const debug=[]
- const consent=()=>enabled&&uid&&get('uid')===uid&&get('consent')==='yes'
+ const consent=()=>enabled&&(qa||!get('dev'))&&uid&&get('uid')===uid&&get('consent')==='yes'
  function persist(){if(consent())set('q.'+sid,queue.length?JSON.stringify(queue):null)}
  async function flush(){
   if(!consent()||busy||!queue.length)return
@@ -39,7 +39,7 @@ const analytics=(()=>{
  function track(name,fields={}){
   if(!initialized||upload&&!consent())return
   const e={name,event_id:uuid(),anonymous_id:uid||sid,session_id:sid,creation_id:creation,request_id:null,
-   timestamp:Date.now(),app_version:'0.4.2',environment,experiment_group:group,
+   timestamp:Date.now(),app_version:'0.4.3',environment,experiment_group:group,
    device_type:innerWidth<=760?'mobile':'desktop',language:navigator.language.slice(0,2).toLowerCase(),
    utm_source:source,utm_campaign:campaign,template:[k,n,$('look').selectedIndex].join('-'),...fields}
   if(!upload){debug.push(e);if(debug.length>500)debug.shift();return}
@@ -68,6 +68,17 @@ const analytics=(()=>{
   const context={request_id,creation_id:creation,method}
   if(name!=='cover')track(name==='search'?'search_submit':name==='export'?'export_click':'share_start',context)
   return {request_id,end:(status,count=0)=>track(name==='cover'?'cover_load':name+'_result',{...context,status,count,ms:Math.round(performance.now()-time)})}
+ }
+ function action(name,method){
+  const request_id=uuid()
+  const context={request_id,method,creation_id:creation}
+  track(name+'_open',context)
+  let finished=false
+  return (status,count=0,source=method)=>{
+   if(finished)return
+   finished=true
+   track(name+'_result',{...context,status,count,method:source})
+  }
  }
  function init(){
   initialized=true
@@ -106,7 +117,7 @@ const analytics=(()=>{
   }
   update();view()
   addEventListener('online',flush);addEventListener('pagehide',flush)
-  addEventListener('storage',e=>{if(e.key===prefix+'consent'&&!consent()){queue=[];update()}})
+  addEventListener('storage',e=>{if((e.key===prefix+'consent'||e.key===prefix+'dev')&&!consent()){queue=[];update()}})
  }
- return {init,track,begin,start,reset,fill,variant,debug}
+ return {init,track,begin,action,start,reset,fill,variant,debug}
 })()

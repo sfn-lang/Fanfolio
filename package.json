@@ -3,9 +3,9 @@
     "playwright": "1.66.1"
   },
   "name": "fanfolio",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "scripts": {
-    "test": "node test.cjs && node analytics/test.mjs && node analytics/consent.test.mjs && node analytics/mobile.cjs",
+    "test": "node test.cjs && node analytics/test.mjs && node analytics/consent.test.mjs && node analytics/mobile.cjs && node analytics/admin.test.mjs",
     "live": "node live.cjs",
     "build": "node build.cjs",
     "start": "node server.cjs",

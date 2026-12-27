@@ -9,6 +9,10 @@ function query(sql){
 function check(uid,date,expect){
  const rows=query("SELECT payload FROM qa_events WHERE uid='"+uid+"' ORDER BY ts")
  assert(rows.every(r=>JSON.parse(r.payload).environment==='qa'))
+ if(expect){
+  const names=rows.map(r=>JSON.parse(r.payload)).filter(e=>e.status==='ok').map(e=>e.name)
+  assert(names.includes('album_pick_result')&&names.includes('cover_change_result'))
+ }
  const [{leaks}]=query("SELECT count(*) leaks FROM events WHERE uid='"+uid+"' OR json_extract(payload,'$.environment')!='production'")
  assert.equal(leaks,0)
  fs.mkdirSync('private/qa',{recursive:true})
@@ -39,6 +43,11 @@ function check(uid,date,expect){
   assert.match(uid,/^[0-9a-f-]{36}$/)
   date=new Date(Date.now()+28800000).toISOString().slice(0,10)
   await p.click('#demo');await p.locator('#list button').first().click()
+  await p.locator('#slots button').first().tap()
+  await p.tap('#changeArt')
+  const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.tap('#artLocal')])
+  await picker.setFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')})
+  await p.waitForFunction(()=>picks[0].coverKey==='local')
   await p.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('ffQA.q.')))
   assert(calls.length&&calls.every(url=>url.endsWith('/qa/events')))
   check(uid,date,1)

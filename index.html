@@ -136,7 +136,7 @@ if(!blue){x.lineWidth=6;x.strokeRect(X,Y,736,800);x.fillRect(X,Y+108,736,5)}
 txt(labels[i],X+368,Y+79,686,59)
 if(r){let w=736-2*pad,src=r.img,hh=src.height||src.naturalHeight,ww=src.width||src.naturalWidth,scale=Math.max(w/ww,684/hh);if(!r.art)x.drawImage(src,X+pad,Y+113,w,684);else x.drawImage(src,(ww-w/scale)/2,(hh-684/scale)/2,w/scale,684/scale,X+pad,Y+113,w,684);if(r.art&&r.t)caption(r,X+pad,Y+797,736-2*pad)}
 else{x.globalAlpha=.17;txt('+',X+368,Y+504,300,155);x.globalAlpha=1}
-let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();analytics.start();pos=i;render();if(k===2){$('file').click();return}if(picks[pos]){$('progress').scrollIntoView({block:'center'});return}$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
+let b=el('button');b.className=i===pos?'on':'';b.setAttribute('aria-label',labels[i]+' '+(r?.t||'待选择'));b.onclick=()=>{exitDemo();analytics.start();pos=i;render();if(k===2){openAlbum('slot');return}if(picks[pos]){$('progress').scrollIntoView({block:'center'});return}$('q').focus({preventScroll:true});$('form').scrollIntoView({block:'center'})};slots.append(b)}
 txt('Fanfolio',2304,h-65,480,65,'right','italic bold')
 }
 function taste(){
@@ -186,12 +186,13 @@ function item(r){
  b.append(img,s);$('list').append(b);b.onclick=()=>put(r)
  loadArt(r,img,a)
 }
-let artSlot=-1,artQuery=0
+let artSlot=-1,artQuery=0,finishCover,finishAlbum
 function swapArt(pic,key){
  const old=picks[artSlot]
  if(!old||!$('artDialog').open)return
  remember()
  picks[artSlot]={...old,img:pic,art:true,coverKey:key}
+ finishCover?.('ok',1,key==='local'?'local':key===old.id?'group':'edition')
  $('artDialog').close();render()
 }
 function addOption(key,label,old){
@@ -212,6 +213,7 @@ $('changeArt').onclick=async()=>{
  const old=picks[pos],choices=$('choices')
  choices.replaceChildren();$('artTitle').textContent=old.t
  $('artDialog').showModal()
+ finishCover=analytics.action('cover_change','picker')
  const seen=new Set(),add=(key,label)=>{
   if(key&&!seen.has(key)){seen.add(key);addOption(key,label,old)}
  }
@@ -234,10 +236,16 @@ $('changeArt').onclick=async()=>{
   $('artStatus').textContent='仅展示可加载的正面图，部分发行版可能同图。'
  }catch{if(picks[artSlot]===old)$('artStatus').textContent='其他版本暂不可用，可从相册选择。'}
 }
-$('artLocal').onclick=()=>$('artFile').click()
+$('artDialog').onclose=()=>{finishCover?.('abort');finishCover=null}
+function openAlbum(method){
+ finishAlbum=analytics.action('album_pick',method)
+ $(method==='cover'?'artFile':'file').click()
+}
+$('artFile').oncancel=$('file').oncancel=()=>finishAlbum?.('abort')
+$('artLocal').onclick=()=>openAlbum('cover')
 $('artFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value=''
- if(f)try{swapArt(await readPhoto(f),'local')}catch{toast('图片无法读取，请换一张')}
+ if(f)try{const photo=await readPhoto(f);finishAlbum?.('ok',1);swapArt(photo,'local')}catch{finishAlbum?.('error');toast('图片无法读取，请换一张')}
 }
 const covers=new Map(),loadedCovers=new Set()
 function cover(id){
@@ -381,7 +389,8 @@ $('memoryAdd').onclick=()=>{
  if(!value)return toast('请先填写文字')
  put(entry('',value,pos));$('memoryText').value=''
 }
-$('photo').onclick=$('upload').onclick=()=>$('file').click()
+$('photo').onclick=()=>openAlbum('memory')
+$('upload').onclick=()=>openAlbum('batch')
 async function readPhoto(f){
  const img=await createImageBitmap(f),z=el('canvas')
  try{
@@ -391,14 +400,16 @@ async function readPhoto(f){
   return z
  }finally{img.close()}
 }
-async function files(fs){
+async function files(fs,done){
  exitDemo()
+ let count=0
  for(const f of fs.slice(0,n)){
-  try{put({img:await readPhoto(f),art:true});if(picks.slice(0,n).every(Boolean))break}
+  try{put({img:await readPhoto(f),art:true});count++;if(picks.slice(0,n).every(Boolean))break}
   catch{toast('无法读取该图片，请换用 PNG 或 JPG')}
  }
+ done?.(count?'ok':'error',count)
 }
-$('file').onchange=e=>{files([...e.target.files]);e.target.value=''}
+$('file').onchange=e=>{files([...e.target.files],finishAlbum);e.target.value=''}
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();files([...e.clipboardData.files])}}
 $('kind').onchange=e=>{let v=e.target.selectedIndex;exitDemo();remember();if(titles.includes($('title').value))$('title').value=titles[v];k=v;$('kind').selectedIndex=k;labels=themes[k].slice();picks=Array(12).fill(null);pos=0;render();local();analytics.reset()}
 $('size').onchange=e=>{let v=+e.target.value;exitDemo();remember();n=v;$('size').value=n;pos=Math.min(pos,n-1);render()}
