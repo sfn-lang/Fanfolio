@@ -5,7 +5,7 @@ if(fs.readdirSync('public').some(name=>!['index.html','analytics.js','pf25'].inc
 }
 fs.mkdirSync('public/pf25',{recursive:true})
 for(let i=1;i<=9;i++){
- const asset='pf25/'+i+(i===8?'.png':'.jpg')
+ const asset='pf25/'+i+'.webp'
  fs.copyFileSync(asset,'public/'+asset)
 }
 fs.copyFileSync('index.html','public/index.html')

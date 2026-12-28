@@ -5,8 +5,8 @@ db.exec('CREATE TABLE IF NOT EXISTS ballots (id TEXT, k INTEGER, a TEXT, PRIMARY
 if(process.env.FF_TEST==='1')module.exports=db;
 http.createServer((req,res)=>{
  function send(s,body){res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body))}
- if(/^\/pf25\/(?:[1-79]\.jpg|8\.png)$/.test(req.url)){
-  res.setHeader('Content-Type',req.url.endsWith('png')?'image/png':'image/jpeg')
+ if(/^\/pf25\/[1-9]\.webp$/.test(req.url)){
+  res.setHeader('Content-Type','image/webp')
   return res.end(fs.readFileSync(path.join(__dirname,req.url)))
  }
  if(req.url==='/analytics.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync(path.join(__dirname,'analytics.js')))}
