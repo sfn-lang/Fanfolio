@@ -7,7 +7,7 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  if(!process.env.FANFOLIO_URL)await p.route('http://localhost/**',route=>{
   const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
-  if(!/^(index\.html|analytics\.js|pf2[56]\/[1-9]\.webp)$/.test(name))return route.abort()
+  if(!/^(index\.html|analytics\.js|(?:pf2[56]\/[1-9]|hits\/[0-9])\.webp)$/.test(name))return route.abort()
   return route.fulfill({path:name})
  })
  const errors=[]
@@ -18,7 +18,7 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  await go('')
  assert.equal(await view('list').getAttribute('aria-pressed'),'true')
  assert.equal(await p.innerText('#heading'),'我的'+await p.evaluate(()=>reviewYear())+'年度单曲大赏')
- await p.waitForFunction(()=>document.querySelector('#list small').textContent.includes('Pitchfork'))
+ await p.waitForFunction(()=>document.querySelector('#list small').textContent.includes('ARIRANG'))
  await shot('editor-list')
  await view('gallery').tap()
  await p.waitForTimeout(250)
@@ -26,7 +26,7 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  await p.locator('#list button').first().tap()
  assert.equal(await p.evaluate(()=>pos),1)
  await view('list').click()
- assert.equal(await p.evaluate(()=>picks[0].a),'@')
+ assert.equal(await p.evaluate(()=>picks[0].a),'BTS')
  await view('gallery').click()
  await p.reload()
  assert.equal(await view('gallery').getAttribute('aria-pressed'),'true')
@@ -60,10 +60,10 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  await p.waitForSelector('#presetNote')
  await p.waitForFunction(()=>picks.filter(r=>r?.art).length===9)
  assert.equal(await p.evaluate(()=>picks.filter(Boolean).length),9)
- assert.equal(await p.evaluate(()=>labels[4]),'第 5 名')
+ assert.equal(await p.evaluate(()=>labels[4]),'年度最爱')
  assert(!await p.evaluate(()=>analytics.debug.some(e=>e.name==='template_complete')))
  await p.locator('#list button').first().tap()
- assert.equal(await p.evaluate(()=>picks[0].a),'ENHYPEN')
+ assert.equal(await p.evaluate(()=>picks[0].a),'BTS')
  await p.tap('#undo')
  assert.equal(await p.evaluate(()=>picks[0].a),'Los Thuthanaka')
  await go('?showcase=pf25')
@@ -81,7 +81,7 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  await p.locator('#list button').first().tap()
  resume()
  await p.waitForFunction(()=>stack.at(-1).p[0].art)
- assert.equal(await p.evaluate(()=>picks[0].a),'ENHYPEN')
+ assert.equal(await p.evaluate(()=>picks[0].a),'BTS')
  await p.tap('#undo')
  assert(await p.evaluate(()=>picks[0].art&&!picks[1].art&&picks[1].img.width>0&&c.toDataURL().startsWith('data:image/png')))
  assert.equal(await p.innerText('#heading'),'我的'+await p.evaluate(()=>reviewYear())+'年度听歌大赏')
@@ -103,13 +103,31 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  await touch('touchMove',4)
  await touch('touchEnd')
  await p.waitForTimeout(150)
- assert.deepEqual(await p.evaluate(()=>[picks[4].t,picks[0].a,labels[4]]),['Autosmile','300SkullsAndCounting / Jenny Sparks','第 5 名'])
+ assert.deepEqual(await p.evaluate(()=>[picks[4].t,picks[0].a,labels[4]]),['Autosmile','300SkullsAndCounting / Jenny Sparks','年度单曲'])
  await p.locator('#undo').evaluate(b=>b.scrollIntoView({block:'center'}))
  await p.waitForTimeout(500)
  await p.tap('#undo')
  await p.waitForFunction(()=>picks[0].t==='Autosmile',null,{timeout:2500})
  await cd.detach()
  assert.equal(await p.evaluate(()=>picks[0].t),'Autosmile')
+ const check=async index=>assert(await p.evaluate(index=>
+  k===index&&$('kind').selectedIndex===index&&labels.every((l,i)=>l===themes[k][i])
+  &&$('current').textContent===labels[pos]&&$('label').value===labels[pos]
+  &&[...$('strip').children].every((el,i)=>el.title===labels[i]),index))
+ await check(1)
+ for(const index of [0,2,1,0,1]){
+  await p.selectOption('#kind',{index})
+  await check(index)
+ }
+ assert.equal(await p.evaluate(()=>picks[0].t),'Autosmile')
+ await p.selectOption('#size','12')
+ await check(1)
+ await p.click('#undo')
+ await check(1)
+ for(const [query,title] of [['防弹少年团','SWIM'],['BTS - SWIM','SWIM'],['周杰倫','太阳之子'],['周深','热烈盛开'],['블랙핑크','GO']]){
+  await p.fill('#q',query)
+  await p.waitForFunction(t=>document.querySelector('#list button')?.textContent.includes(t)&&document.querySelector('#list img')?.naturalWidth>0,title,{timeout:10000})
+ }
  await p.route('https://musicbrainz.org/**',async r=>{
   await new Promise(resolve=>setTimeout(resolve,4100))
   await r.fulfill({json:{recordings:[]}}).catch(()=>{})
@@ -120,6 +138,16 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  await p.fill('#q','Autosmile')
  await p.waitForTimeout(1300)
  assert(!/正在搜索/.test(await p.innerText('#msg')))
+ let calls=0
+ const key='00000000-0000-4000-8000-000000000026'
+ const url='https://coverartarchive.org/release-group/'+key+'/front-500'
+ await p.route(url,r=>{calls++;return r.fulfill({path:'hits/2.webp',headers:{'access-control-allow-origin':'*'}})})
+ await p.evaluate(async url=>{await (await caches.open('ff-caa-v1')).delete(url)},url)
+ assert(await p.evaluate(async key=>!!await cover(key),key))
+ await p.waitForFunction(async url=>!!await caches.match(url),url)
+ await p.reload()
+ assert(await p.evaluate(async key=>(await cover(key)).cacheHit,key))
+ assert.equal(calls,1)
  await p.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'MicroMessenger/8.0'}))
  await p.clock.setFixedTime(new Date(2027,0,15))
  await go('')

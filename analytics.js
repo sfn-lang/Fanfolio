@@ -70,7 +70,7 @@ const analytics=(()=>{
   const request_id=uuid(),time=performance.now()
   const context={request_id,creation_id:creation,method}
   if(name!=='cover')track(name==='search'?'search_submit':name==='export'?'export_click':'share_start',context)
-  return {request_id,end:(status,count=0)=>track(name==='cover'?'cover_load':name+'_result',{...context,status,count,ms:Math.round(performance.now()-time)})}
+  return {request_id,end:(status,count=0,source=method)=>track(name==='cover'?'cover_load':name+'_result',{...context,method:source,status,count,ms:Math.round(performance.now()-time)})}
  }
  function action(name,method){
   const request_id=uuid()

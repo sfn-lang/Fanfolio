@@ -1,13 +1,18 @@
 const {chromium}=require('playwright')
-const {pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await chromium.launch({channel:'chrome',...(process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{})})
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}})
   page.on('response',r=>{if(r.url().startsWith('https:'))console.log(r.status(),r.url())})
   page.on('requestfailed',r=>console.error(r.url(),r.failure().errorText))
-  await page.goto(process.env.FANFOLIO_URL||pathToFileURL(require('node:path').resolve('index.html')).href)
+  // Local files must share an HTTP origin to allow canvas export.
+  if(!process.env.FANFOLIO_URL)await page.route('http://localhost/**',route=>{
+   const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   if(!/^(index\.html|analytics\.js|(?:hits|pf25|pf26)\/[0-9]\.webp)$/.test(name))return route.abort()
+   return route.fulfill({path:name})
+  })
+  await page.goto(process.env.FANFOLIO_URL||'http://localhost/')
   if(!process.env.FANFOLIO_SONG)await page.selectOption('#kind',{index:0})
   await page.click('#demo')
   await page.fill('#q',process.env.FANFOLIO_QUERY||'ENHYPEN')

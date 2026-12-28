@@ -223,7 +223,7 @@ header button{font-weight:650}
 <aside><h1 id="heading">我的年度单曲大赏</h1>
 <div class="line author"><label for="by">填表人</label><input id="by" maxlength="24" placeholder="选填" autocomplete="off"><label for="year">年份</label><input id="year" inputmode="numeric" maxlength="4" aria-label="年份"></div>
 <div class="line"><select id="kind" aria-label="题目"><option>年度专辑</option><option selected>年度单曲</option><option>追星瞬间</option></select><select id="size" aria-label="格数"><option value="9">九宫格</option><option value="12">十二宫格</option></select><select id="look" aria-label="版式"><option>白底黑框</option><option>蓝调画册</option></select></div>
-<div id="presetNote" hidden>底稿来自 Pitchfork 2025 年榜。点封面可替换，顺序可在「更多设置」里调整。<a href="./index.html">从空白开始</a></div><p id="moveHelp" hidden>拖动缩略图可交换位置，题目不变</p><div id="strip" role="group" aria-label="切换题目"></div><div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="changeArt" hidden>换封面</button><button id="del">移除</button></div>
+<div id="presetNote" hidden>已按 Pitchfork 2025 专辑榜填入作品，题目由你评选。<a href="./index.html">从空白开始</a></div><p id="moveHelp" hidden>拖动缩略图可交换位置，题目不变</p><div id="strip" role="group" aria-label="切换题目"></div><div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="changeArt" hidden>换封面</button><button id="del">移除</button></div>
 <div id="moments" hidden><button id="photo" class="primary">从相册选图</button><p>可多选，依次填入空格。点海报中的格子可单独换图。照片仅在本机处理。</p><details><summary>也可以填写文字</summary><div class="line"><input id="memoryText" maxlength="60" placeholder="写下这个瞬间" aria-label="回忆文字"><button id="memoryAdd">填入</button></div></details></div>
 <form class="line" id="form"><input type="search" aria-label="搜索" id="q" placeholder="输入艺人或作品名"><button class="primary" id="go">全球搜索</button></form>
 <div id="tools"><p id="msg" role="status"></p><div id="views" role="group" aria-label="选曲视图">
@@ -528,11 +528,11 @@ function loadChart(){
   const link=$('exhibit').querySelector('.credit a')
   link.href='https://pitchfork.com/story/best-songs-2026/'
   link.textContent='查看 Pitchfork 2026 原榜 ↗'
-  $('presetNote').firstChild.textContent='底稿来自 Pitchfork 2026 单曲榜。拖动缩略图可调整顺序。'
+  $('presetNote').firstChild.textContent='已按 Pitchfork 2026 单曲榜填入作品，题目由你评选。'
  }
  if(showing)$('year').value=k?'2026':'2025'
  $('title').value=showing?(k?'2026年度单曲':'2025年度专辑'):titles[k]
- labels=Array.from({length:12},(_,i)=>'第 '+(i+1)+' 名')
+ labels=showing?Array.from({length:12},(_,i)=>'第 '+(i+1)+' 名'):themes[k].slice()
  picks=chartRows.map(([a,t],i)=>entry(a,t,i)).concat([null,null,null])
  loadChartArt(picks.slice(0,9))
  if(!showing)return
@@ -589,7 +589,7 @@ async function loadArt(r,img,label){
  for(const key of keys.slice(0,3)){
   const pic=await cover(key)
   if(pic){
-   load.end('ok')
+   load.end('ok',0,pic.cacheHit?'cache':undefined)
    if(r.autoKey)return
    r.img=pic;r.art=true;r.coverKey=key
    img.replaceWith(pic.cloneNode());label.textContent=r.a+' · 封面'
@@ -598,11 +598,11 @@ async function loadArt(r,img,label){
   }
   if(!img.isConnected&&!picks.includes(r))break
  }
- load.end('error');if(r.autoKey)return;label.textContent=r.a+' · 原创字卡'
+ load.end('error');if(r.autoKey)return;label.textContent=r.a+' · 封面暂不可用'
 }
 function item(r){
  const b=el('button'),img=el('img'),s=el('span'),a=el('small')
- img.alt='';img.src=r.img.toDataURL();s.textContent=r.t;a.textContent=r.a+' · 原创字卡'
+ img.alt='';img.style.background='#f1f3f7';s.textContent=r.t;a.textContent=r.a+' · 封面加载中'
  s.append(a)
  if(r.detail){const detail=el('small');detail.textContent=r.detail;s.append(detail)}
  b.append(img,s);$('list').append(b);r.preview=b;b.onclick=()=>put(r)
@@ -623,7 +623,7 @@ function addOption(key,label,old){
  $('choices').append(button)
  const op=analytics.begin('cover',loadedCovers.has(key)?'cache':'network')
  cover(key).then(pic=>{
-  op.end(pic?'ok':'error')
+  op.end(pic?'ok':'error',0,pic?.cacheHit?'cache':undefined)
   if(!pic){button.remove();return}
   button.prepend(pic.cloneNode());button.disabled=false
   if(old.coverKey===key)button.setAttribute('aria-pressed','true')
@@ -669,21 +669,47 @@ $('artFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value=''
  if(f)try{const photo=await readPhoto(f);finishAlbum?.('ok',1);swapArt(photo,'local')}catch{finishAlbum?.('error');toast('图片无法读取，请换一张')}
 }
+// Persist only public CAA images. Never cache uploads, queries or user posters.
+const artCache='ff-caa-v1'
+async function remotePic(url){
+ let store,blob
+ try{
+  if(location.protocol==='https:'||location.hostname==='localhost'){
+   store=await caches.open(artCache)
+   const hit=await store.match(url)
+   if(hit&&Date.now()-Number(hit.headers.get('x-time'))<7*86400000)blob=await hit.blob()
+  }
+ }catch{}
+ const cached=!!blob
+ if(!blob){
+  const res=await fetch(url,{referrerPolicy:'no-referrer',credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(!res.ok)throw Error('cover')
+  blob=await res.blob()
+ }
+ const pic=new Image()
+ pic.alt=''
+ pic.cacheHit=cached
+ pic.src=await new Promise((ok,fail)=>{
+  const reader=new FileReader()
+  reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(blob)
+ })
+ try{await pic.decode()}catch(err){store?.delete(url).catch(()=>{});throw err}
+ if(store&&!cached&&blob.size<700000){
+  store.put(url,new Response(blob,{headers:{'x-time':String(Date.now())}}))
+   .then(()=>store.keys()).then(keys=>Promise.all(keys.slice(0,-48).map(key=>store.delete(key)))).catch(()=>{})
+ }
+ return pic
+}
 const covers=new Map(),loadedCovers=new Set()
 function cover(id){
  if(covers.has(id))return covers.get(id)
  const pending=(async()=>{
   for(const size of [500,250]){
-   const pic=new Image()
-   pic.crossOrigin='anonymous'
-   pic.referrerPolicy='no-referrer'
-   const ok=await new Promise(resolve=>{
-    const timer=setTimeout(()=>{resolve(false);pic.removeAttribute('src')},10000)
-    pic.onload=()=>{clearTimeout(timer);resolve(true)}
-    pic.onerror=()=>{clearTimeout(timer);resolve(false)}
-    pic.src='https://coverartarchive.org/'+(id.startsWith('release/')?id:'release-group/'+id)+'/front-'+size
-   })
-   if(ok){if(covers.has(id))loadedCovers.add(id);pic.alt='';return pic}
+   try{
+    const pic=await remotePic('https://coverartarchive.org/'+(id.startsWith('release/')?id:'release-group/'+id)+'/front-'+size)
+    if(covers.has(id))loadedCovers.add(id)
+    return pic
+   }catch{}
   }
   covers.delete(id)
  })()
@@ -693,7 +719,11 @@ function cover(id){
 }
 let searchController,previousRequest=0
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+// In-memory only. No raw queries in persistent storage.
+const searches=new Map()
 async function searchMusic(url){
+ const known=searches.get(url)
+ if(known&&Date.now()-known.time<300000)return known.data
  const endpoint=new URL(url)
  const query=endpoint.searchParams.get('query')
  const song=endpoint.pathname.endsWith('/recording')
@@ -711,10 +741,21 @@ async function searchMusic(url){
    endpoint.searchParams.set('query',expr)
   }
   await nextRequest(controller.signal)
-  const res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8500)])})
+  let res,data
+  try{
+   res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8500)])})
+   if(res.ok)data=await res.json()
+  }catch(error){
+   if(attempt||controller.signal.aborted||error.name!=='TimeoutError')throw error
+   endpoint.searchParams.set('limit','20')
+   continue
+  }
   if(res.ok){
-   const data=await res.json()
    if(attempt<3&&query&&!relaxed&&((strict&&!data[rows]?.some(v=>norm(v.title)===norm(term)))||(!strict&&!data[rows]?.length&&generic!==query))){relaxed=true;if(!strict)attempt=2;continue}
+   if(data[rows]?.length){
+    if(searches.size>=16)searches.delete(searches.keys().next().value)
+    searches.set(url,{data,time:Date.now()})
+   }
    return data
   }
   const delay=Math.max(1350+attempt*700,Number(res.headers.get('Retry-After'))*1000)
@@ -806,7 +847,7 @@ async function improveArt(r){
    if(r.coverKey===key)return
    const op=analytics.begin('cover',loadedCovers.has(key)?'cache':'network')
    const pic=await cover(key)
-   op.end(pic?'ok':'error')
+   op.end(pic?'ok':'error',0,pic?.cacheHit?'cache':undefined)
    if(!picks.includes(r))return
    if(!pic){outcome='error';continue}
    r.img=pic;r.art=true;r.autoKey=r.coverKey=key
@@ -851,21 +892,59 @@ function rankMusic(rows,q,song){
  }
  return [...found.values()].sort((a,b)=>b.score-a.score).slice(0,12).map((d,i)=>Object.assign(entry(d.a,d.title,i,d.id),d))
 }
-async function featuredCover(r,img,label){
- const pic=new Image()
- pic.alt=''
- pic.src='pf26/'+r.featured+'.webp'
- label.textContent=r.a+' · 封面加载中'
- try{await pic.decode()}catch{label.textContent=r.a+' · 原创字卡';return}
- r.art=true;r.img=pic
- img.replaceWith(pic.cloneNode())
- label.textContent=r.a+' · Pitchfork 2026'
- if(picks.includes(r)){draw();renderStrip()}
+// Release artwork, not necessarily a standalone single. No inferred chart rank.
+const hits=[
+ [2,'BTS','ARIRANG','SWIM','防弹少年团 防彈少年團 방탄소년단'],
+ [0,'周杰伦','太阳之子','太阳之子','周杰倫 Jay Chou 太陽之子'],
+ [3,'IVE','REVIVE+','BANG BANG','아이브 芙'],
+ [8,'周深','热烈盛开','热烈盛开','周深 Zhou Shen 熱烈盛開'],
+ [4,'BLACKPINK','DEADLINE','GO','블랙핑크 粉墨'],
+ [0,'周杰伦','太阳之子','女儿殿下','周杰倫 Jay Chou 女兒殿下'],
+ [3,'IVE','REVIVE+','BLACKHOLE','아이브 芙'],
+ [7,'卢广仲','伤心早餐店','太阳与地球','盧廣仲 Crowd Lu 太陽與地球 HeartBreakFast'],
+ [1,'A-Lin','幸福在歌唱','幸福在歌唱','黄丽玲 黃麗玲'],
+ [6,'aespa','Armageddon','Supernova','에스파 吒'],
+ [5,'ENHYPEN','ROMANCE : UNTOLD','XO','엔하이픈 符'],
+ [9,'IVE','IVE SWITCH','HEYA','아이브 芙']
+]
+const builtIn=new Map()
+function decodeAsset(path){
+ if(!builtIn.has(path)){
+  const pic=new Image()
+  pic.alt='';pic.fetchPriority=path==='hits/2.webp'?'high':'low';pic.src=path
+  builtIn.set(path,pic.decode().then(()=>pic).catch(err=>{builtIn.delete(path);throw err}))
+ }
+ return builtIn.get(path)
 }
-function local(){searchController?.abort();seq++;$('list').replaceChildren();if(k===2)return;let q=norm($('q').value);q=norm(aliases.get(q)?.name||q);let v=catalog.filter(d=>(k!==1||d.s)&&norm(d.r).includes(q));if(k===1)picks26.forEach(([a,t],i)=>{
- if(norm(a+' '+t).includes(q))item({...entry(a,t,i),featured:i+1})
-})
-$('msg').textContent=v.length||$('list').childElementCount?(k===1&&!q?'Pitchfork 2026 单曲精选':'点选作品填入当前格'):'内置选集无结果，试试全球搜索或直接填入文字';for(let d of v)item(entry(d.a,k===1?d.s:d.t,d.i,q?d.id:null))}
+async function featuredCover(r,img,label){
+ try{
+  const pic=await decodeAsset(r.featured)
+  r.art=true;r.img=pic
+  img.replaceWith(pic.cloneNode())
+  label.textContent=r.a+' · '+r.source
+  if(picks.includes(r)){draw();renderStrip()}
+ }catch{label.textContent=r.a+' · 封面暂不可用'}
+}
+function local(){
+ searchController?.abort();seq++;$('list').replaceChildren()
+ if(k===2)return
+ const raw=norm($('q').value),q=norm(aliases.get(raw)?.name||raw)
+ const seen=new Set()
+ function add(a,t,alt,path,source){
+  if(seen.has(a+'|'+t))return
+  const terms=[a,...alt.split(' '),...(alt.match(/Jay Chou|Crowd Lu|Zhou Shen/g)||[])]
+  const words=norm([a,t,alt,...terms.map(v=>v+t)].join(' '))
+  if(raw&&!words.includes(raw)&&!words.includes(q))return
+  seen.add(a+'|'+t)
+  item({...entry(a,t,seen.size),featured:path,source})
+ }
+ for(const [i,a,album,song,alt] of hits){
+  add(a,k?song:album,alt,'hits/'+i+'.webp',k?album:'专辑')
+ }
+ ;(k?picks26:picks25).forEach(([a,t],i)=>add(a,t,'',(k?'pf26':'pf25')+'/'+(i+1)+'.webp',k?'Pitchfork 2026':'Pitchfork 2025'))
+ if(raw&&!k)for(const d of catalog)if(d.id&&norm(d.r).includes(q))item(entry(d.a,d.t,d.i,d.id))
+ $('msg').textContent=$('list').childElementCount?(raw?'已匹配本地曲库，可直接填入':'精选作品 · 点选填入'):'本地未找到，试试全球搜索'
+}
 $('q').oninput=local
 $('form').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim();if(!q)return local();if($('msg').textContent.startsWith('正在搜索'))return toast('仍在搜索，请稍候');if(Date.now()-last<1150)return toast('请稍等一秒再搜索');last=Date.now();analytics.start();const op=analytics.begin('search',k===1?'song':'album');let token=++seq,song=k===1
 $('msg').textContent='正在搜索，通常需要几秒…'
@@ -911,7 +990,19 @@ async function files(fs,done){
 }
 $('file').onchange=e=>{files([...e.target.files],finishAlbum);e.target.value=''}
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();files([...e.clipboardData.files])}}
-$('kind').onchange=e=>{let v=e.target.selectedIndex;remember();if(preset){preset=false;$('title').value=titles[v]}if(titles.includes($('title').value))$('title').value=titles[v];k=v;$('kind').selectedIndex=k;labels=themes[k].slice();picks=Array(12).fill(null);pos=0;render();local();analytics.reset()}
+const drafts=new Map()
+$('kind').onchange=e=>{
+ const next=e.target.selectedIndex
+ if(k===next)return
+ remember()
+ drafts.set(k,snapshot())
+ const saved=drafts.get(next)
+ $('q').value=''
+ const year=$('year').value
+ restore(saved?{...saved,p:saved.p.slice(),l:saved.l.slice(),year}:
+  {p:Array(12).fill(null),l:themes[next].slice(),pos:0,k:next,n,year,heading:titles[next]})
+ analytics.reset()
+}
 $('size').onchange=e=>{let v=+e.target.value;remember();n=v;$('size').value=n;pos=Math.min(pos,n-1);render()}
 $('label').onchange=e=>{let t=e.target.value.trim();remember();labels[pos]=t||themes[k][pos];render()}
 for(let id of ['by','year','title','look'])$(id).oninput=draw
@@ -920,9 +1011,9 @@ $('year').onchange=()=>{
  draw()
 }
 $('del').onclick=()=>{remember();picks[pos]=null;render()}
-$('undo').onclick=()=>{if(stack.length)restore(stack.pop())}
+$('undo').onclick=()=>{if(stack.length){const v=stack.pop();if(v.k!==k){drafts.set(k,snapshot());$('q').value=''}restore(v)}}
 for(let id of ['left','right'])$(id).onclick=()=>{remember();let j=(pos+(id==='left'?-1:1)+n)%n;[picks[pos],picks[j]]=[picks[j],picks[pos]];pos=j;render()}
-$('clear').onclick=()=>{remember();picks.fill(null);pos=0;render();analytics.reset()}
+$('clear').onclick=()=>{remember();picks.fill(null);preset=false;pos=0;render();analytics.reset()}
 function download(blob,name){let a=el('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 const png=()=>new Promise(resolve=>c.toBlob(resolve,'image/png'))
 const wechat=/MicroMessenger/i.test(navigator.userAgent)
