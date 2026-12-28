@@ -9,7 +9,7 @@ const assert=require('node:assert/strict')
   // Local files must share an HTTP origin to allow canvas export.
   if(!process.env.FANFOLIO_URL)await page.route('http://localhost/**',route=>{
    const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
-   if(!/^(index\.html|analytics\.js|(?:hits|pf25|pf26)\/[0-9]\.webp)$/.test(name))return route.abort()
+   if(!/^(index\.html|analytics\.js|(?:(?:pf25|pf26)\/[0-9]|hits\/(?:[0-9]|10))\.webp)$/.test(name))return route.abort()
    return route.fulfill({path:name})
   })
   await page.goto(process.env.FANFOLIO_URL||'http://localhost/')

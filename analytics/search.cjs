@@ -1,0 +1,53 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',...(process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{})})
+ try{
+ const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
+ const errors=[],calls=[]
+ p.on('pageerror',e=>errors.push(e))
+ if(!process.env.FANFOLIO_URL)await p.route('http://localhost/**',route=>{
+  const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
+  if(!/^(index\.html|analytics\.js|(?:pf2[56]\/[1-9]|hits\/(?:[0-9]|10))\.webp)$/.test(name))return route.abort()
+  return route.fulfill({path:name})
+ })
+ const row=name=>({title:'Chains','artist-credit':[{name}],releases:[]})
+ await p.route('https://musicbrainz.org/**',async route=>{
+  const query=new URL(route.request().url()).searchParams.get('query')
+  calls.push(query)
+  if(query.includes('Busy')||calls.length===1)return route.fulfill({status:503})
+  const recordings=query.includes('artist:')?[row('ALPHA DRIVE ONE')]:Array.from({length:15},(_,i)=>row('Band '+i))
+  return route.fulfill({json:{recordings}})
+ })
+ await p.goto(process.env.FANFOLIO_URL||'http://localhost/')
+ const first=p.locator('#list button').first()
+ for(const q of ['ALD1','알파드라이브원','ALPHA DRIVE ONE - Chains','Chains']){
+  await p.fill('#q',q)
+  await p.waitForFunction(()=>document.querySelector('#list img')?.naturalWidth>0)
+  assert.match(await first.innerText(),/ALPHA DRIVE ONE/)
+ }
+ assert.equal(calls.length,0)
+ await p.tap('#go')
+ await p.getByText(/全球结果/).waitFor()
+ assert.deepEqual(calls,['recording:"Chains"','recording:"Chains"'])
+ assert.match(await first.innerText(),/ALPHA DRIVE ONE/)
+ await p.tap('#moreResults')
+ assert.equal(await p.locator('#list button').count(),16)
+ await p.fill('#artistFilter','ALD1')
+ await p.tap('#narrow button')
+ await p.getByText(/全球结果/).waitFor()
+ assert.equal(calls.at(-1),'artist:"ALPHA DRIVE ONE" AND recording:"Chains"')
+ assert.equal(await p.locator('#list button').count(),1)
+ await first.tap()
+ assert(await p.evaluate(async()=>picks[0].art&&(await png()).size>0))
+ await p.waitForTimeout(1200)
+ await p.fill('#q','Busy')
+ await p.tap('#go')
+ await p.getByText(/全球曲库繁忙/).waitFor()
+ assert.match(await p.innerText('#msg'),/填入文字/)
+ assert.equal(calls.length,6)
+ await p.tap('#custom')
+ assert(await p.evaluate(()=>picks.some(v=>v?.t==='Busy')))
+ assert.deepEqual(errors,[])
+ console.log('PASS simulated 503 recovery, artist filter, more results, dedupe, local cover PNG, persistent failure fallback')
+ }finally{await browser.close()}
+})()

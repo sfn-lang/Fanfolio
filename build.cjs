@@ -5,7 +5,7 @@ if(fs.readdirSync('public').some(name=>!['index.html','analytics.js','hits','pf2
 }
 for(const chart of ['hits','pf25','pf26']){
 fs.mkdirSync('public/'+chart,{recursive:true})
-for(let i=chart==='hits'?0:1;i<=9;i++){
+for(let i=chart==='hits'?0:1;i<=(chart==='hits'?10:9);i++){
  const asset=chart+'/'+i+'.webp'
  fs.copyFileSync(asset,'public/'+asset)
 }

@@ -227,6 +227,10 @@ header button{font-weight:650}
 #slots .drop,#strip .drop{outline:3px solid #2847fc;outline-offset:-3px;background:#2847fc22}
 .dragCover{position:fixed;pointer-events:none;z-index:99;width:68px;height:68px;object-fit:cover;border-radius:8px;box-shadow:0 6px 18px #08112955;transform:translate(-50%,-75%)}
 #moveHelp{font-size:12px;margin:2px 0;color:#4f607a}
+#narrow:not([hidden]){display:flex;gap:6px;margin:2px 0 8px}
+#narrow input{flex:1;font-size:16px}
+#narrow button,#moreResults{color:#203da6;background:#f3f6ff;min-height:42px}
+#moreResults{width:100%;margin:6px 0}
 </style>
 <dialog id="saveSheet" aria-labelledby="saveHelp"><div class="line"><b id="saveHelp">长按下方海报，选择「保存图片」</b><button id="closeSheet">关闭</button></div><img id="saveImage" alt="已生成的高清海报"><p>没有保存选项？试试长按转发给文件传输助手，再打开图片保存。</p></dialog>
 <header><strong>Fanfolio</strong><nav><a href="?showcase=pf26" target="_blank" rel="noopener">看样例</a><button id="demo">开始制作</button></nav></header>
@@ -248,7 +252,8 @@ header button{font-weight:650}
 <form class="line" id="form"><input type="search" aria-label="搜索" id="q" placeholder="输入艺人或作品名"><button class="primary" id="go">全球搜索</button></form>
 <div id="tools"><p id="msg" role="status"></p><div id="views" role="group" aria-label="选曲视图">
 <button data-view="list" aria-label="列表"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1h3v3H0zm5 0h11v3H5zM0 7h3v3H0zm5 0h11v3H5zM0 13h3v3H0zm5 0h11v3H5z"/></svg><span>列表</span></button>
-<button data-view="gallery" aria-label="画廊"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 0h7v7H0zm9 0h7v7H9zM0 9h7v7H0zm9 0h7v7H9z"/></svg><span>画廊</span></button></div></div><div id="list"></div>
+<button data-view="gallery" aria-label="画廊"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 0h7v7H0zm9 0h7v7H9zM0 9h7v7H0zm9 0h7v7H9z"/></svg><span>画廊</span></button></div></div><form id="narrow" hidden><input id="artistFilter" maxlength="100" placeholder="同名太多？补充艺人名" aria-label="限定艺人"><button>按艺人查</button></form>
+<div id="list"></div><button id="moreResults" hidden>查看更多结果</button>
 <div class="line"><button id="upload">批量选图</button><button id="custom">填入文字</button><button id="undo">撤销</button></div>
 <div id="quick" style="display:none"><button id="preview">查看海报 <span id="filled"></span></button><button onclick="$('save').click()">保存 PNG</button></div>
 <h2>我的选曲偏好</h2><div id="taste"></div>
@@ -769,14 +774,14 @@ let searchController,previousRequest=0
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 // In-memory only. No raw queries in persistent storage.
 const searches=new Map()
-async function searchMusic(url){
+async function searchMusic(url,onRetry=()=>{}){
  const known=searches.get(url)
  if(known&&Date.now()-known.time<300000)return known.data
  const endpoint=new URL(url)
  const query=endpoint.searchParams.get('query')
  const song=endpoint.pathname.endsWith('/recording')
  const rows=song?'recordings':'release-groups'
- const strict=query?.includes(' AND primarytype:album')||query?.includes(' AND (tag:')
+ const strict=query?.includes(' AND primarytype:album')
  const broad=strict?query.split(' AND ')[0]:query
  const term=broad?.split('"')[1]
  const generic=term&&!broad.includes(' AND ')?'artist:"'+term+'" OR '+(song?'recording':'releasegroup')+':"'+term+'"':broad
@@ -796,6 +801,7 @@ async function searchMusic(url){
   }catch(error){
    if(attempt||controller.signal.aborted||error.name!=='TimeoutError')throw error
    endpoint.searchParams.set('limit','20')
+   onRetry('响应较慢，正在重试')
    continue
   }
   if(res.ok){
@@ -806,13 +812,18 @@ async function searchMusic(url){
    }
    return data
   }
-  const delay=Math.max(1350+attempt*700,Number(res.headers.get('Retry-After'))*1000)
-  if(![429,502,503,504].includes(res.status)||attempt===3||!(delay<=5000))throw Error('HTTP '+res.status)
+  const after=res.headers.get('Retry-After')
+  const required=!after?0:/^\d+$/.test(after)?Number(after)*1000:Date.parse(after)-Date.now()
+  const delay=Math.max(1500*2**attempt+Math.random()*350,required||0)
+  if(![429,502,503,504].includes(res.status)||attempt>=2||delay>6000)throw Error('HTTP '+res.status)
+  onRetry('曲库繁忙，正在自动重试')
   await pause(delay)
+  controller.signal.throwIfAborted()
  }
 }
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 const groups=[
+ ['95cf7b8e-4687-487e-95d9-91ef6c2e5abe','ALPHA DRIVE ONE','ALD1','알파드라이브원'],
  ['95663592-1447-4579-90f7-c94733476667','ENHYPEN','엔하이픈','符'],
  ['a223958d-5c56-4b2c-a30a-87e357bc121b','周杰倫','周杰伦','Jay Chou'],
  ['b539e453-c4fe-47e3-8a07-8517eac74429','宇多田ヒカル','宇多田光','Hikaru Utada','Utada Hikaru'],
@@ -832,15 +843,23 @@ function musicUrl(q,song){
  const alias=aliases.get(norm(q)),field=song?'recording':'releasegroup'
  const root='https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'
  if(!song&&alias?.id)return root+'artist='+alias.id+'&fmt=json&limit=50&inc=artist-credits'
- const parts=q.split(/\s+[–—-]\s+/).map(cleanTerm)
+ let parts=q.split(/\s+[–—-]\s+/).map(cleanTerm)
+ if(song&&!alias&&parts.length===1){
+  const words=q.trim().split(/\s+/)
+  for(let i=1;i<words.length;i++){
+   const left=words.slice(0,i).join(' '),right=words.slice(i).join(' ')
+   const artist=aliases.get(norm(left))||aliases.get(norm(right))
+   if(artist?.id){parts=[artist.name,cleanTerm(aliases.get(norm(left))?.id?right:left)];break}
+  }
+ }
  const term=cleanTerm(alias?.name||q)
  const query=parts.length===2&&parts.every(Boolean)?'artist:"'+(aliases.get(norm(parts[0]))?.name||parts[0])+'" AND '+field+':"'+parts[1]+'"':
   alias?'artist:"'+term+'"':field+':"'+term+'"'
  let filter=''
  if(!alias&&parts.length===1&&!/\s/.test(term)&&term.length<=18){
-  filter=song?' AND (tag:pop OR tag:rock OR tag:soul OR tag:kpop) AND status:official':' AND primarytype:album'
+  if(!song)filter=' AND primarytype:album'
  }
- return root+new URLSearchParams({query:query+filter,fmt:'json',limit:100})
+ return root+new URLSearchParams({query:query+filter,fmt:'json',limit:song?40:100})
 }
 const mbid=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s)
 const albumWeight=v=>({Album:10,EP:8,Single:5}[v?.['primary-type']]||0)
@@ -938,12 +957,13 @@ function rankMusic(rows,q,song){
   }
   found.set(key,best)
  }
- return [...found.values()].sort((a,b)=>b.score-a.score).slice(0,12).map((d,i)=>Object.assign(entry(d.a,d.title,i,d.id),d))
+ return [...found.values()].sort((a,b)=>b.score-a.score).map(d=>({...d,t:d.title}))
 }
 // Release artwork, not necessarily a standalone single. No inferred chart rank.
 const recentHits=[
  [2,'BTS','ARIRANG','SWIM','防弹少年团 防彈少年團 방탄소년단'],
  [0,'周杰伦','太阳之子','太阳之子','周杰倫 Jay Chou 太陽之子'],
+ [10,'ALPHA DRIVE ONE','EUPHORIA','Chains','ALD1 알파드라이브원'],
  [3,'IVE','REVIVE+','BANG BANG','아이브 芙'],
  [8,'周深','热烈盛开','热烈盛开','周深 Zhou Shen 熱烈盛開'],
  [4,'BLACKPINK','DEADLINE','GO','블랙핑크 粉墨'],
@@ -975,7 +995,12 @@ async function featuredCover(r,img,label){
   if(picks.includes(r)){draw();renderStrip()}
  }catch{label.textContent=r.a+' · 封面暂不可用'}
 }
+let matches=[]
 function local(){
+ matches=[]
+ $('moreResults').hidden=$('narrow').hidden=true
+ $('moreResults').onclick=null
+ $('artistFilter').value=''
  searchController?.abort();seq++;$('list').replaceChildren()
  if(k===2)return
  const raw=norm($('q').value),q=norm(aliases.get(raw)?.name||raw)
@@ -984,9 +1009,10 @@ function local(){
   if(seen.has(a+'|'+t))return
   const terms=[a,...alt.split(' '),...(alt.match(/Jay Chou|Crowd Lu|Zhou Shen/g)||[])]
   const words=norm([a,t,alt,...terms.map(v=>v+t)].join(' '))
-  if(raw&&!words.includes(raw)&&!words.includes(q))return
+  if(raw&&!words.includes(raw)&&!words.includes(q)&&!terms.some(v=>norm(t+v)===raw))return
   seen.add(a+'|'+t)
-  item({...entry(a,t,seen.size),featured:path,source})
+  const record={...entry(a,t,seen.size),featured:path,source}
+  matches.push(record);item(record)
  }
  function addHits(rows){
   for(const [i,a,album,song,alt] of rows)
@@ -1000,22 +1026,65 @@ function local(){
  $('msg').textContent=$('list').childElementCount?(raw?'已匹配本地曲库，可直接填入':'精选作品 · 点选填入'):'本地未找到，试试全球搜索'
 }
 $('q').oninput=local
+$('narrow').onsubmit=e=>{
+ e.preventDefault()
+ const artist=$('artistFilter').value.trim()
+ if(!artist)return $('artistFilter').focus()
+ const title=$('q').value.split(/\s+[–—-]\s+/).at(-1).trim()
+ $('q').value=artist+' - '+title
+ local();last=0;$('form').requestSubmit()
+}
+function showResults(out,q,req){
+ const exact=matches.filter(r=>norm(r.t)===norm(q)||
+  (matches.length===1&&norm(q).includes(norm(r.t))))
+ const same=(a,b)=>norm(a.a)===norm(b.a)&&norm(a.t)===norm(b.t)
+ const remaining=out.filter(r=>!exact.some(m=>same(m,r)))
+ $('list').replaceChildren()
+ for(const m of exact){
+  const remote=out.find(r=>same(m,r))
+  const row={...entry(m.a,m.t,0),featured:m.featured,source:m.source+' · 本地'}
+  if(remote)Object.assign(row,remote,{req})
+  item(row)
+ }
+ function more(){
+  for(const row of remaining.splice(0,12))item(Object.assign(entry(row.a,row.t,0,row.id),row,{req}))
+  $('moreResults').hidden=!remaining.length
+  $('moreResults').textContent='查看更多结果（剩余 '+remaining.length+'）'
+ }
+ $('moreResults').onclick=more
+ more()
+ return exact.length
+}
 $('form').onsubmit=async e=>{e.preventDefault();let q=$('q').value.trim();if(!q)return local();if($('msg').textContent.startsWith('正在搜索'))return toast('仍在搜索，请稍候');if(Date.now()-last<1150)return toast('请稍等一秒再搜索');last=Date.now();analytics.start();const op=analytics.begin('search',k===1?'song':'album');let token=++seq,song=k===1
 $('msg').textContent='正在搜索，通常需要几秒…'
 const started=performance.now()
+let retry=''
+$('narrow').hidden=$('moreResults').hidden=true
 const ticker=setInterval(()=>{
  if(token!==seq)return clearInterval(ticker)
  const elapsed=Math.floor((performance.now()-started)/1000)
- if(elapsed>=3)$('msg').textContent='正在搜索，已等 '+elapsed+' 秒。'+(elapsed>=8?'可改用内置选集或填入文字。':'不用重复点击。')
+ if(elapsed>=3)$('msg').textContent='正在搜索，'+(retry||'已等 '+elapsed+' 秒')+'。'+(elapsed>=8?'可先选本地结果或填入文字。':'不用重复点击。')
 },1000)
 try{
 const artist=!song&&aliases.get(norm(q))?.id
-const data=await searchMusic(musicUrl(q,song))
+const data=await searchMusic(musicUrl(q,song),reason=>{if(token===seq){retry=reason;$('msg').textContent='正在搜索，'+reason+'。'}})
 if(token!==seq)return op.end('abort')
 const out=rankMusic(data[song?'recordings':'release-groups'],q,song)
-op.end('ok',out.length);for(const row of out)row.req=op.request_id;
-$('list').replaceChildren();out.forEach(item);$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+' · 选中已填格可换封面':'未找到，试试原文或直接填入文字'
-}catch(err){op.end(err.name==='TimeoutError'?'timeout':token!==seq?'abort':'error');if(token===seq){local();$('msg').textContent='MusicBrainz 暂不可用'+(err.message.startsWith('HTTP ')?'（'+err.message+'）':'')+'，已切回内置选集。请稍后重试或粘贴图片。'}}finally{clearInterval(ticker)}}
+op.end('ok',out.length)
+const kept=showResults(out,q,op.request_id)
+$('narrow').hidden=!song||!!aliases.get(norm(q))
+$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+(kept?' · 本地匹配已保留':' · 点选填入'):
+ kept?'全球曲库未匹配，可选本地结果':'未匹配，可补充艺人名或直接填入文字'
+}catch(err){
+ op.end(err.name==='TimeoutError'?'timeout':token!==seq?'abort':'error')
+ if(token===seq){
+  local()
+  const busy=/HTTP (503|429)/.test(err.message)
+  const why=busy?'全球曲库繁忙':err.name==='TimeoutError'?'全球搜索超时':'暂时连不上全球曲库'
+  $('msg').textContent=why+'，'+($('list').childElementCount?'可直接选下方本地结果':'可点「填入文字」或「批量选图」')+'。稍后可重新搜索。'
+  $('narrow').hidden=!song
+ }
+}finally{clearInterval(ticker)}}
 $('custom').onclick=()=>{let t=$('q').value.trim();if(!t)return toast('先在搜索框输入作品名');put(entry('',t,pos))}
 $('memoryAdd').onclick=()=>{
  const value=$('memoryText').value.trim()

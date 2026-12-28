@@ -7,7 +7,7 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
  if(!process.env.FANFOLIO_URL)await p.route('http://localhost/**',route=>{
   const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
-  if(!/^(index\.html|analytics\.js|(?:pf2[56]\/[1-9]|hits\/[0-9])\.webp)$/.test(name))return route.abort()
+  if(!/^(index\.html|analytics\.js|(?:pf2[56]\/[1-9]|hits\/(?:[0-9]|10))\.webp)$/.test(name))return route.abort()
   return route.fulfill({path:name})
  })
  const errors=[]

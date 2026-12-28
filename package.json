@@ -5,7 +5,7 @@
   "name": "fanfolio",
   "version": "0.5.0",
   "scripts": {
-    "test": "node test.cjs && node analytics/test.mjs && node analytics/consent.test.mjs && node analytics/mobile.cjs && node analytics/admin.test.mjs && node analytics/ranking.cjs && node design/check.cjs",
+    "test": "node test.cjs && node analytics/test.mjs && node analytics/consent.test.mjs && node analytics/mobile.cjs && node analytics/admin.test.mjs && node analytics/ranking.cjs && node analytics/search.cjs && node design/check.cjs",
     "live": "node live.cjs",
     "build": "node build.cjs",
     "start": "node server.cjs",
