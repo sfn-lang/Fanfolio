@@ -14,7 +14,7 @@ try{
  await p.goto('https://sfn-lang.github.io/Fanfolio/?utm_source=share&utm_campaign=template')
  await p.click('#demo')
  await p.fill('#q','private-phrase')
- for(let i=0;i<10;i++)await p.click('#custom')
+ for(let i=0;i<10;i++){await p.click('#custom');await p.click('#addText')}
  await p.click('summary:has-text(\"匿名分析\")')
  await p.click('#feedback')
  await p.click('#save')

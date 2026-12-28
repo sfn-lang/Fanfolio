@@ -60,7 +60,7 @@ function check(uid,date,expect){
     assert(calls.at(-1).endsWith('/qa/delete'))
     check(uid,date,0)
     const n=calls.length
-    await p.click('#custom');await p.waitForTimeout(900);assert.equal(calls.length,n)
+    await p.click('#custom');await p.fill('#manualTitle','QA');await p.click('#addText');await p.waitForTimeout(900);assert.equal(calls.length,n)
    }
   }finally{await browser.close()}
  }
