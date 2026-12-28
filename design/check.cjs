@@ -90,6 +90,7 @@ const base=process.env.FANFOLIO_URL||'http://localhost/'
  assert.equal(await p.innerText('#sampleTitle'),'Autosmile')
  await shot('songs26')
  await p.tap('#prefillLink')
+ await p.waitForSelector('#presetNote')
  await p.waitForFunction(()=>!showing&&preset&&picks.filter(r=>r?.art).length===9)
  await p.locator('#strip').scrollIntoViewIfNeeded()
  const cd=await p.context().newCDPSession(p)
