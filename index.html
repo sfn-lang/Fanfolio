@@ -204,7 +204,26 @@ header button{font-weight:650}
 #saveSheet p{margin:0;font-size:13px}
 @media(max-width:760px){#exhibit h1{font-size:clamp(19px,5.6vw,26px)}}
 #strip .movable{touch-action:none;cursor:grab}
-#slots .movable{cursor:grab}
+#slots .movable,#strip .movable{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#strip canvas{pointer-events:none}
+#slots .swapStart,#strip .swapStart{box-shadow:inset 0 0 0 4px #2847fc;background:#254afb20}
+#arrange{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:13px}
+#arrange span{flex:1;color:#43516a}
+#arrange button{padding:6px 9px;min-height:40px}
+#swapMode[aria-pressed=true]{background:#203da6;color:white}
+@media(max-width:760px){
+ body:not(.show) section{order:0;padding:8px 14px 0}
+ body:not(.show) #paper.tall{max-width:min(100%,38svh,360px)}
+ body:not(.show) #hint{display:none}
+ body:not(.show) #arrange.empty+.line,body:not(.show) #arrange.empty #swapMode,body:not(.show) #arrange.empty #swapUndo:disabled{display:none}
+ body:not(.show) #arrange.empty{margin:8px 0 0;text-align:center}
+ body:not(.show) #paper{max-width:min(100%,43svh,365px)}
+ body:not(.show) #arrange.empty~#back{display:none}
+ body:not(.show) #back{margin:4px 0 8px}
+ body:not(.show) aside{margin-top:6px}
+ body:not(.show) #arrange+.line{margin:5px 0}
+ body:not(.show) #arrange+.line button{padding:9px 6px;font-size:13px}
+}
 #slots .drop,#strip .drop{outline:3px solid #2847fc;outline-offset:-3px;background:#2847fc22}
 .dragCover{position:fixed;pointer-events:none;z-index:99;width:68px;height:68px;object-fit:cover;border-radius:8px;box-shadow:0 6px 18px #08112955;transform:translate(-50%,-75%)}
 #moveHelp{font-size:12px;margin:2px 0;color:#4f607a}
@@ -218,12 +237,13 @@ header button{font-weight:650}
 <div class="ctas"><a id="emptyLink" href="./index.html">从空白开始</a><a id="prefillLink" href="?preset=pf25">用这份榜单</a></div>
 <p class="credit"><a href="https://pitchfork.com/features/lists-and-guides/best-albums-2025/" target="_blank" rel="noopener noreferrer">查看 Pitchfork 2025 原榜 ↗</a><br>封面来自原榜，加载失败时显示原创字卡，非官方合作。</p>
 </article><section><div id="paper"><canvas width="2400" height="3000" aria-label="年度音乐海报预览"></canvas><div id="slots"></div></div>
+<div id="arrange"><span id="swapTip" role="status"></span><button id="swapMode" aria-pressed="false">点选换位</button><button id="swapUndo">撤销</button></div>
 <div class="line"><button class="primary" id="save">保存高清 PNG</button><button id="send">分享图片</button><button id="copy">复制图片</button></div>
-<button id="back">返回编辑</button><p id="hint"></p></section>
+<button id="back">编辑作品</button><p id="hint"></p></section>
 <aside><h1 id="heading">我的年度单曲大赏</h1>
 <div class="line author"><label for="by">填表人</label><input id="by" maxlength="24" placeholder="选填" autocomplete="off"><label for="year">年份</label><input id="year" inputmode="numeric" maxlength="4" aria-label="年份"></div>
 <div class="line"><select id="kind" aria-label="题目"><option>年度专辑</option><option selected>年度单曲</option><option>追星瞬间</option></select><select id="size" aria-label="格数"><option value="9">九宫格</option><option value="12">十二宫格</option></select><select id="look" aria-label="版式"><option>白底黑框</option><option>蓝调画册</option></select></div>
-<div id="presetNote" hidden>已按 Pitchfork 2025 专辑榜填入作品，题目由你评选。<a href="./index.html">从空白开始</a></div><p id="moveHelp" hidden>拖动缩略图可交换位置，题目不变</p><div id="strip" role="group" aria-label="切换题目"></div><div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="changeArt" hidden>换封面</button><button id="del">移除</button></div>
+<div id="presetNote" hidden>已按 Pitchfork 2025 专辑榜填入作品，题目由你评选。<a href="./index.html">从空白开始</a></div><p id="moveHelp" hidden>拖动缩略图可换位，题目不变</p><div id="strip" role="group" aria-label="切换题目"></div><div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="changeArt" hidden>换封面</button><button id="del">移除</button></div>
 <div id="moments" hidden><button id="photo" class="primary">从相册选图</button><p>可多选，依次填入空格。点海报中的格子可单独换图。照片仅在本机处理。</p><details><summary>也可以填写文字</summary><div class="line"><input id="memoryText" maxlength="60" placeholder="写下这个瞬间" aria-label="回忆文字"><button id="memoryAdd">填入</button></div></details></div>
 <form class="line" id="form"><input type="search" aria-label="搜索" id="q" placeholder="输入艺人或作品名"><button class="primary" id="go">全球搜索</button></form>
 <div id="tools"><p id="msg" role="status"></p><div id="views" role="group" aria-label="选曲视图">
@@ -336,6 +356,7 @@ let p=el('p');p.textContent=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a,c])
 
 function renderStrip(){
  $('list').dataset.replace=String(!!picks[pos])
+ syncSwap()
  $('moveHelp').hidden=showing||!picks.slice(0,n).some(Boolean)
  const strip=$('strip')
  strip.style.gridTemplateColumns='repeat('+(n===12?6:9)+',minmax(0,1fr))'
@@ -426,13 +447,34 @@ function setMode(next,manual=false){
 }
 for(const button of $('views').children)button.onclick=()=>{if(button.dataset.view!==mode)setMode(button.dataset.view,true)}
 setMode(mode)
+let swapping=false,origin=-1
+function syncSwap(){
+ const filled=picks.slice(0,n).some(Boolean)
+ $('arrange').classList.toggle('empty',!filled)
+ $('swapUndo').disabled=!stack.length
+ $('swapMode').disabled=!filled
+ $('swapMode').textContent=swapping?'取消':'点选换位'
+ $('swapMode').setAttribute('aria-pressed',String(swapping))
+ $('swapTip').textContent=swapping?(origin<0?'先点一张封面':'再点目标格，题目不变'):filled?'拖动封面可换位':'点空格开始填写'
+ for(const area of [$('slots'),$('strip')])
+  Array.from(area.children).forEach((b,i)=>b.classList.toggle('swapStart',swapping&&i===origin))
+}
+$('swapMode').onclick=()=>{swapping=!swapping;origin=-1;syncSwap()}
+$('swapUndo').onclick=()=>$('undo').click()
+function moveCover(from,to){
+ remember()
+ ;[picks[from],picks[to]]=[picks[to],picks[from]]
+ pos=to
+ requestAnimationFrame(()=>{render();animateOnce($('strip').children[to],'new')})
+}
 // Capture on the stable parent. Artwork completion can rebuild child buttons.
 for(const area of [$('strip'),$('slots')]){
  let drag,blocked=false
  area.addEventListener('touchmove',e=>{if(drag?.ghost&&e.cancelable)e.preventDefault()},{passive:false})
+ area.addEventListener('contextmenu',e=>{if(e.target.closest('.movable'))e.preventDefault()})
  area.addEventListener('pointerdown',e=>{
   blocked=false
-  if(!e.isPrimary||e.button!==0||showing)return
+  if(!e.isPrimary||e.button!==0||showing||swapping)return
   const button=e.target.closest('button.movable')
   if(!button)return
   const from=[...area.children].indexOf(button)
@@ -444,6 +486,7 @@ for(const area of [$('strip'),$('slots')]){
  }
  area.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return
+  if(e.cancelable)e.preventDefault()
   if(!drag.ghost){
    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return
    area.setPointerCapture(e.pointerId)
@@ -468,10 +511,7 @@ for(const area of [$('strip'),$('slots')]){
   if(!ghost||e.type!=='pointerup'||picks[from]!==row)return
   const to=[...area.children].indexOf(target(e))
   if(to<0||to===from)return
-  remember()
-  ;[picks[from],picks[to]]=[picks[to],picks[from]]
-  pos=to
-  requestAnimationFrame(()=>{render();animateOnce($('strip').children[to],'new')})
+  moveCover(from,to)
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture','pointerleave']){
   area.addEventListener(name,e=>{if(e.target!==area&&name==='lostpointercapture')return;if(name!=='pointerleave'||!drag?.ghost)finish(e)})
@@ -482,6 +522,13 @@ for(const area of [$('strip'),$('slots')]){
 }
 function selectSlot(i){
  if(showing){spotlight(i);return}
+ if(swapping){
+  if(origin<0){if(picks[i])origin=i;syncSwap();return}
+  if(origin===i){origin=-1;syncSwap();return}
+  moveCover(origin,i)
+  origin=-1;swapping=false
+  return
+ }
  analytics.start();pos=i;render()
  if(k===2){openAlbum('slot');return}
  if(picks[pos]){$('progress').scrollIntoView({block:'center'});return}
@@ -564,6 +611,7 @@ $('preview').onclick=()=>$('paper').scrollIntoView({block:'start'})
 $('back').onclick=()=>$('strip').scrollIntoView({block:'start'})
 
 function render(){
+ swapping=false;origin=-1
  renderStrip()
  $('filled').textContent=picks.slice(0,n).filter(Boolean).length+'/'+n
  $('tools').hidden=k===2
@@ -893,7 +941,7 @@ function rankMusic(rows,q,song){
  return [...found.values()].sort((a,b)=>b.score-a.score).slice(0,12).map((d,i)=>Object.assign(entry(d.a,d.title,i,d.id),d))
 }
 // Release artwork, not necessarily a standalone single. No inferred chart rank.
-const hits=[
+const recentHits=[
  [2,'BTS','ARIRANG','SWIM','防弹少年团 防彈少年團 방탄소년단'],
  [0,'周杰伦','太阳之子','太阳之子','周杰倫 Jay Chou 太陽之子'],
  [3,'IVE','REVIVE+','BANG BANG','아이브 芙'],
@@ -901,6 +949,8 @@ const hits=[
  [4,'BLACKPINK','DEADLINE','GO','블랙핑크 粉墨'],
  [0,'周杰伦','太阳之子','女儿殿下','周杰倫 Jay Chou 女兒殿下'],
  [3,'IVE','REVIVE+','BLACKHOLE','아이브 芙'],
+]
+const earlierHits=[
  [7,'卢广仲','伤心早餐店','太阳与地球','盧廣仲 Crowd Lu 太陽與地球 HeartBreakFast'],
  [1,'A-Lin','幸福在歌唱','幸福在歌唱','黄丽玲 黃麗玲'],
  [6,'aespa','Armageddon','Supernova','에스파 吒'],
@@ -938,10 +988,14 @@ function local(){
   seen.add(a+'|'+t)
   item({...entry(a,t,seen.size),featured:path,source})
  }
- for(const [i,a,album,song,alt] of hits){
-  add(a,k?song:album,alt,'hits/'+i+'.webp',k?album:'专辑')
+ function addHits(rows){
+  for(const [i,a,album,song,alt] of rows)
+   add(a,k?song:album,alt,'hits/'+i+'.webp',k?album:'专辑')
  }
- ;(k?picks26:picks25).forEach(([a,t],i)=>add(a,t,'',(k?'pf26':'pf25')+'/'+(i+1)+'.webp',k?'Pitchfork 2026':'Pitchfork 2025'))
+ addHits(recentHits)
+ if(k===1)picks26.forEach(([a,t],i)=>add(a,t,'','pf26/'+(i+1)+'.webp','Pitchfork 2026'))
+ addHits(earlierHits)
+ if(!k)picks25.forEach(([a,t],i)=>add(a,t,'','pf25/'+(i+1)+'.webp','Pitchfork 2025'))
  if(raw&&!k)for(const d of catalog)if(d.id&&norm(d.r).includes(q))item(entry(d.a,d.t,d.i,d.id))
  $('msg').textContent=$('list').childElementCount?(raw?'已匹配本地曲库，可直接填入':'精选作品 · 点选填入'):'本地未找到，试试全球搜索'
 }
