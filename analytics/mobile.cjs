@@ -13,6 +13,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs')
   await p.route('https://coverartarchive.org/**',r=>r.fulfill({path:'preview0.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}}))
  }
  await p.goto(process.env.FANFOLIO_URL||require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href)
+await p.selectOption('#kind',{index:0})
  await p.tap('#demo')
  await p.fill('#q','에스파');await p.tap('#go')
  const row=p.locator('#list button').filter({hasText:'LEMONADE'}).filter({hasText:'专辑'}).first()

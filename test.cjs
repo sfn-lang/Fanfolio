@@ -15,6 +15,7 @@ let {token,data}=await vote(cookies[i],r.request().postData());cookies[i]=token;
 });await p.route('https://coverartarchive.org/**',r=>r.abort());await p.goto('http://127.0.0.1:4367');await p.screenshot({path:'preview'+i+'.png'})
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
 assert.equal(await p.isVisible('#label'),false)
+await p.selectOption('#kind',{index:0})
 await p.fill('#by','小夏')
 assert(!await p.evaluate(()=>template().includes('小夏')))
 assert.equal(await p.innerText('#heading'),'我的'+await p.evaluate(()=>reviewYear())+'年度听歌大赏')
