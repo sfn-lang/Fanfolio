@@ -5,6 +5,10 @@ db.exec('CREATE TABLE IF NOT EXISTS ballots (id TEXT, k INTEGER, a TEXT, PRIMARY
 if(process.env.FF_TEST==='1')module.exports=db;
 http.createServer((req,res)=>{
  function send(s,body){res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body))}
+ if(/^\/pf25\/(?:[1-79]\.jpg|8\.png)$/.test(req.url)){
+  res.setHeader('Content-Type',req.url.endsWith('png')?'image/png':'image/jpeg')
+  return res.end(fs.readFileSync(path.join(__dirname,req.url)))
+ }
  if(req.url==='/analytics.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync(path.join(__dirname,'analytics.js')))}
  if(req.url==='/'&&req.method==='GET'){res.setHeader('Content-Type','text/html;charset=utf-8');return res.end(fs.readFileSync(path.join(__dirname,'index.html')))}
  if(req.url!=='/vote'||req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers['sec-fetch-site']==='cross-site')return send(404,{})

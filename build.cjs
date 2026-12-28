@@ -1,7 +1,12 @@
 const fs=require('node:fs')
 fs.mkdirSync('public',{recursive:true})
-if(fs.readdirSync('public').some(name=>!['index.html','analytics.js'].includes(name))){
+if(fs.readdirSync('public').some(name=>!['index.html','analytics.js','pf25'].includes(name))){
  throw Error('Unexpected files in public/. Review before publishing.')
+}
+fs.mkdirSync('public/pf25',{recursive:true})
+for(let i=1;i<=9;i++){
+ const asset='pf25/'+i+(i===8?'.png':'.jpg')
+ fs.copyFileSync(asset,'public/'+asset)
 }
 fs.copyFileSync('index.html','public/index.html')
 

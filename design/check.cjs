@@ -1,11 +1,15 @@
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict')
-const {pathToFileURL}=require('node:url')
-const base=process.env.FANFOLIO_URL||pathToFileURL(require('path').resolve('index.html')).href
+const base=process.env.FANFOLIO_URL||'http://localhost/'
 ;(async()=>{
  fs.mkdirSync('private',{recursive:true})
  const browser=await chromium.launch({channel:'chrome'})
  try{
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ if(!process.env.FANFOLIO_URL)await p.route('http://localhost/**',route=>{
+  const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
+  if(!/^(index\.html|analytics\.js|pf25\/[1-9]\.(jpg|png))$/.test(name))return route.abort()
+  return route.fulfill({path:name})
+ })
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  const shot=name=>p.screenshot({path:'private/'+name+'.png'})
@@ -40,7 +44,7 @@ const base=process.env.FANFOLIO_URL||pathToFileURL(require('path').resolve('inde
  await go('')
  await shot('editor-desktop')
  await go('?showcase=pf25')
- await p.waitForTimeout(250)
+ await p.waitForFunction(()=>picks.filter(r=>r?.art).length===9)
  await shot('sample-desktop')
  await p.setViewportSize({width:390,height:844})
  await shot('sample-mobile')
@@ -53,6 +57,7 @@ const base=process.env.FANFOLIO_URL||pathToFileURL(require('path').resolve('inde
  assert.equal(await p.innerText('#sampleTitle'),'The Passionate Ones')
  await p.tap('#prefillLink')
  await p.waitForSelector('#presetNote')
+ await p.waitForFunction(()=>picks.filter(r=>r?.art).length===9)
  assert.equal(await p.evaluate(()=>picks.filter(Boolean).length),9)
  assert.equal(await p.evaluate(()=>labels[4]),'第 5 名')
  assert(!await p.evaluate(()=>analytics.debug.some(e=>e.name==='template_complete')))
@@ -65,6 +70,19 @@ const base=process.env.FANFOLIO_URL||pathToFileURL(require('path').resolve('inde
  await p.waitForSelector('#heading')
  assert.equal(await p.evaluate(()=>picks.filter(Boolean).length),0)
  assert.equal(await p.innerText('#heading'),'我的2026年度听歌大赏')
+ // Simulate a missing cover and a slow response while editing.
+ let resume
+ const gate=new Promise(resolve=>{resume=resolve})
+ await p.route('**/pf25/2.jpg',route=>route.abort())
+ await p.route('**/pf25/1.jpg',async route=>{await gate;await route.fallback()})
+ await p.goto(base+'?preset=pf25',{waitUntil:'domcontentloaded'})
+ await p.waitForFunction(()=>picks.filter(r=>r?.art).length===7)
+ await p.locator('#list button').first().tap()
+ resume()
+ await p.waitForFunction(()=>stack.at(-1).p[0].art)
+ assert.equal(await p.evaluate(()=>picks[0].a),'ENHYPEN')
+ await p.tap('#undo')
+ assert(await p.evaluate(()=>picks[0].art&&!picks[1].art&&picks[1].img.width>0&&c.toDataURL().startsWith('data:image/png')))
  assert.deepEqual(errors,[])
  console.log('PASS editor modes, mobile slots, desktop, ranked sample, editable preset, blank entry, undo')
  }finally{await browser.close()}

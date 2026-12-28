@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#14151a;background:#eff1f6;font:15px/1.5 Arial,"Microsoft YaHei",sans-serif}header,main{max-width:1100px;margin:auto;padding:18px 26px}header,.line{display:flex;align-items:center;gap:10px;justify-content:space-between}header{border-bottom:1px solid #ccd0dd}strong{font:bold italic 31px Arial;letter-spacing:-2px}strong:before{content:"";display:inline-block;background:radial-gradient(circle,#fff 8%,#2847fc 9% 30%,#111 31%);width:26px;height:26px;border-radius:50%;margin-right:7px;vertical-align:-2px}
 main{display:grid;grid-template-columns:1.15fr 1fr;gap:6%;align-items:start;padding-top:28px}section,aside{min-width:0}#paper{position:relative;box-shadow:0 9px 30px #1a28521a}canvas{width:100%;height:auto;display:block}#slots{position:absolute;inset:13.8% 4% 6.2%;display:grid;grid-template-columns:repeat(3,1fr)}
-button,input,select{font:inherit;color:inherit;border:1px solid #c5cad8;background:white;padding:10px 12px;border-radius:9px;min-width:0}button{cursor:pointer}button:hover{border-color:#2847fc;color:#2847fc}button:focus-visible,input:focus,select:focus{outline:3px solid #829aff}button:disabled{opacity:.5;cursor:default}#slots button{padding:0;border:0;border-radius:0;background:none}#slots button:hover,#slots .on{box-shadow:inset 0 0 0 4px #2847fc}small,p,summary{color:#50586e;font-size:13px}p{margin:9px 0}h1{font-size:25px;margin:0 0 12px}h2{font-size:15px;margin:16px 0 8px}.primary{color:white;background:#2847fc;border-color:#2847fc;font-weight:bold}.primary:hover{background:#1730c8;color:white}.line>*{flex:auto}.line{margin:9px 0}.line button,.line select{flex:none}#save{flex:1}input{width:100%}#list{max-height:292px;overflow:auto;background:white;border-radius:10px}#list button{display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid #ebedf3;border-radius:0;gap:11px;overflow-wrap:anywhere}#list img{width:46px;height:46px;object-fit:cover}#list span{flex:1}#list small{display:block}#list button:after{content:"+";font-size:22px;color:#2847fc}summary{cursor:pointer;padding:9px 0}details{border-top:1px solid #ccd0dd;margin-top:13px}#msg{color:#1934b1;min-height:20px}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#151621;color:white;padding:12px 20px;border-radius:10px;width:max-content;max-width:94%;z-index:3}#toast:empty{display:none}
+button,input,select{font:inherit;color:inherit;border:1px solid #c5cad8;background:white;padding:10px 12px;border-radius:9px;min-width:0}button{cursor:pointer}button:hover{border-color:#2847fc;color:#2847fc}button:focus-visible,input:focus,select:focus{outline:3px solid #829aff}button:disabled{opacity:.5;cursor:default}#slots button{padding:0;border:0;border-radius:0;background:none}#slots button:hover,#slots .on{box-shadow:inset 0 0 0 4px #2847fc}small,p,summary{color:#50586e;font-size:13px}p{margin:9px 0}h1{font-size:25px;margin:0 0 12px}h2{font-size:15px;margin:16px 0 8px}.primary{color:white;background:#2847fc;border-color:#2847fc;font-weight:bold}.primary:hover{background:#1730c8;color:white}.line>*{flex:auto}.line{margin:9px 0}.line button,.line select{flex:none}#save{flex:1}input{width:100%}#list{max-height:292px;overflow:auto;background:white;border-radius:10px}#list button{display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid #ebedf3;border-radius:0;gap:11px;overflow-wrap:anywhere}#list img{width:46px;height:46px;object-fit:cover}#list span{flex:1}#list small{display:block}#list button:after{content:"填入";font-size:12px;color:#2847fc}summary{cursor:pointer;padding:9px 0}details{border-top:1px solid #ccd0dd;margin-top:13px}#msg{color:#1934b1;min-height:20px}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#151621;color:white;padding:12px 20px;border-radius:10px;width:max-content;max-width:94%;z-index:3}#toast:empty{display:none}
 @media(max-width:760px){main{display:block;padding:12px 14px}header{padding:10px 14px}strong{font-size:26px}#paper{max-width:390px;margin:auto}aside{margin-top:16px}h1{font-size:21px}.line{gap:6px}button,select{padding:9px;font-size:14px}input{font-size:16px}#list{max-height:250px}}
 #taste{padding:10px 0}#taste b{color:#2847fc}.rank{padding:7px 0;border-bottom:1px solid #ccd0dd;overflow-wrap:anywhere}.rank div{font-size:13px;padding:5px;background:linear-gradient(to right,#dbe4ff var(--w),transparent var(--w));margin:3px 0}
 @media(max-width:760px){#progress{position:sticky;top:0;background:#eff1f6;padding:7px 0;z-index:2}#list button{min-height:60px}#quick{display:flex!important;gap:8px}#quick button{flex:1}#list{overscroll-behavior:contain}#form{scroll-margin-top:70px}}
@@ -69,7 +69,8 @@ button,select{min-height:44px}
 #list button{padding:9px 4px;font-size:15px;line-height:1.25}
 #list img{border-radius:4px;width:52px;height:52px}
 #list button:hover{background:#f6f7fd}
-#list button:after{font-size:19px;border-radius:50%;background:#eef1ff;text-align:center;min-width:28px;line-height:28px}
+#list[data-replace="true"] button:after{content:"替换"}
+#list button:after{font-size:12px;border-radius:8px;padding:0 4px;background:#eef1ff;text-align:center;min-width:28px;line-height:28px}
 #list+.line{display:grid;grid-template-columns:auto 1fr auto}
 #list+.line button{font-size:14px;padding:8px}
 #quick button:last-child{background:var(--blue);color:white}
@@ -191,7 +192,7 @@ header button{font-weight:650}
 <p>点选海报格子，翻看 Pitchfork 2025 年度专辑榜前九名。想换掉哪一张？用你自己的选择，重排这张海报。</p>
 <div id="spot" aria-live="polite"><span id="rankNo" class="rankNo"></span><div><b id="sampleTitle"></b><small id="sampleArtist"></small></div><button id="previous" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div>
 <div class="ctas"><a id="emptyLink" href="./index.html">从空白开始</a><a id="prefillLink" href="?preset=pf25">用榜单预填</a></div>
-<p class="credit"><a href="https://pitchfork.com/features/lists-and-guides/best-albums-2025/" target="_blank" rel="noopener noreferrer">查看 Pitchfork 2025 原榜 ↗</a><br>名次来自原榜。字卡由 Fanfolio 绘制，非官方合作。</p>
+<p class="credit"><a href="https://pitchfork.com/features/lists-and-guides/best-albums-2025/" target="_blank" rel="noopener noreferrer">查看 Pitchfork 2025 原榜 ↗</a><br>封面来自原榜，加载失败时显示原创字卡，非官方合作。</p>
 </article><section><div id="paper"><canvas width="2400" height="3000" aria-label="年度音乐海报预览"></canvas><div id="slots"></div></div>
 <div class="line"><button class="primary" id="save">保存高清 PNG</button><button id="send">分享图片</button><button id="copy">复制图片</button></div>
 <button id="back">返回编辑</button><p id="hint"></p></section>
@@ -212,7 +213,7 @@ header button{font-weight:650}
 <details><summary>更多设置</summary><div class="line"><input id="title" value="我的2026年度听歌大赏" list="titles" maxlength="28" aria-label="标题"><input style="width:32%" id="year" value="2026" maxlength="6" aria-label="年份"></div><datalist id="titles"><option value="我的2026年度听歌大赏"><option value="这一年，我听过的专辑"><option value="我的私人音乐奖"><option value="My Music Awards"></datalist><label>当前格题目<input id="label" maxlength="22" aria-label="当前题目"></label><div class="line"><button id="left">前移一格</button><button id="right">后移一格</button><button id="clear">清空作品</button></div></details>
 <details open><summary>邀请朋友填同款</summary><p>链接只包含题目、版式和标题。导出模板文件后，朋友也可以在本地导入。</p><div class="line"><button id="link">复制同款链接</button><button id="tpl">保存模板</button><button id="imp">导入模板</button></div><input id="json" type="file" accept=".json" hidden></details>
 <details id="club"><summary>匿名榜单与同好匹配</summary><p id="notice">仅限 2026 年版。仅提交原题下的音乐名称与艺人，供统计和匿名对比。自定义题目、照片、署名不会提交。重复提交会覆盖本浏览器同类答卷。</p><button id="vote">同意并提交</button> <button id="withdraw">撤回</button><div id="report"></div></details>
-<p>全球搜索将关键词发送至 MusicBrainz，筛选内置曲目时也可能联网获取封面，封面来自 Cover Art Archive。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
+<p>全球搜索将关键词发送至 MusicBrainz，筛选内置曲目时也可能联网获取封面，搜索封面来自 Cover Art Archive，榜单封面由本站提供。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
 <details><summary>匿名分析与反馈</summary>
 <p>自愿参与，不影响制作。允许后，Fanfolio 通过 Cloudflare（数据库位于北美西部）处理随机浏览器标识、操作事件、耗时、渠道、语言和设备类别，分析制作流程并改进搜索。网络服务商可处理连接 IP。事件保留约 90 天，删除后保留两天随机标识防止重传，本地待发送记录最长重试 24 小时。不上传照片、填表人、关键词或联系方式到分析服务。公开榜单另行授权。清除浏览器数据后无法找回删除凭据。</p>
 <p id="privacyNote" role="status"></p><button id="allow">允许匿名分析</button> <button id="forget">退出并删除数据</button>
@@ -304,6 +305,7 @@ let b=el('b');b.textContent=total+' 格 · '+m.size+' 组艺人';t.append(b)
 let p=el('p');p.textContent=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([a,c])=>a+' × '+c).join('  /  ');t.append(p)}
 
 function renderStrip(){
+ $('list').dataset.replace=String(!!picks[pos])
  const strip=$('strip')
  strip.style.gridTemplateColumns='repeat('+(n===12?6:9)+',minmax(0,1fr))'
  strip.replaceChildren()
@@ -370,11 +372,33 @@ function spotlight(i){
  }
  animateOnce($('spot'),'reveal')
 }
+function loadChartArt(rows){
+ let frame
+ rows.forEach((row,i)=>{
+  const pic=new Image()
+  pic.decoding='async'
+  pic.fetchPriority=i===0?'high':'auto'
+  pic.src='pf25/'+(i+1)+(i===7?'.png':'.jpg')
+  pic.decode().then(()=>{
+   // Replacement creates a new entry. Keep the original available for undo.
+   if(row.art)return
+   row.img=pic
+   row.art=true
+   if(!picks.includes(row)||frame)return
+   frame=requestAnimationFrame(()=>{
+    frame=null
+    draw()
+    renderStrip()
+   })
+  },()=>{}) // Keep the synchronous original card for this slot.
+ })
+}
 function loadChart(){
  $('year').value='2025'
  $('title').value=showing?'2025 年度专辑 · 前九名':'我的2025专辑排名'
  labels=Array.from({length:12},(_,i)=>'第 '+(i+1)+' 名')
  picks=picks25.map(([a,t],i)=>entry(a,t,i)).concat([null,null,null])
+ loadChartArt(picks.slice(0,9))
  if(!showing)return
  document.body.classList.add('show')
  $('exhibit').hidden=false
@@ -415,7 +439,7 @@ function render(){
  $('form').hidden=k===2
  $('form').style.display=k===2?'none':''
  $('list').hidden=$('msg').hidden=$('custom').hidden=k===2
- taste();$('report').replaceChildren();draw();$('current').textContent=labels[pos];$('label').value=labels[pos];$('num').textContent=(pos+1)+'/'+n;$('del').disabled=!picks[pos];$('undo').disabled=!stack.length;$('hint').textContent=(showing?'示例使用往年作品和原创字卡，点击格子开始制作。':'已填 '+picks.slice(0,n).filter(Boolean).length+' / '+n+' 格 · 点选任意格修改')+' · 2400 × '+c.height}
+ taste();$('report').replaceChildren();draw();$('current').textContent=labels[pos];$('label').value=labels[pos];$('num').textContent=(pos+1)+'/'+n;$('del').disabled=!picks[pos];$('undo').disabled=!stack.length;$('hint').textContent=(showing?'点击格子查看专辑。':'已填 '+picks.slice(0,n).filter(Boolean).length+' / '+n+' 格 · 点选任意格修改')+' · 2400 × '+c.height}
 function put(r){const target=pos;remember();const replaced=!!picks[pos];picks[pos]=r;improveArt(r);analytics.fill(replaced,r.req||null,r.req?'global':r.a?'local':r.t?'text':'photo');if(!analytics.variant('A'))for(let j=1;j<n;j++){let m=(pos+j)%n;if(!picks[m]){pos=m;break}}render();animateOnce($('strip').children[target],'new');if(matchMedia('(max-width:760px)').matches&&document.activeElement?.closest('#list')){$('q').blur();if($('strip').getBoundingClientRect().top<0)$('strip').scrollIntoView({block:'start'})}}
 const preferred=new Map([['d685037e-a15f-4cd1-8bad-16225120fa58','release/d9d99d39-93ce-4d65-b15a-4a0d77f220d8']])
 function sources(r){
