@@ -251,6 +251,10 @@ header button{font-weight:650}
 .draftBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#53617b;margin:6px 0}
 .draftBar label{display:flex;align-items:center;gap:5px;min-height:32px;color:#273350;cursor:pointer}
 #keepDraft{margin:0;width:17px;height:17px;accent-color:#2643ee}
+#list button[data-cover]{position:relative}
+#list button[data-cover]::before{content:attr(data-cover);position:absolute;left:3px;top:10px;z-index:1;background:#233149eb;color:white;font:500 11px/20px system-ui;border-radius:4px;padding:0 3px;pointer-events:none}
+#list.gallery button[data-cover]::before{left:5px;top:5px;font-size:12px;padding:1px 6px}
+#list button[data-cover="加载中"]::before{background:#334cc5}
 </style>
 <dialog id="saveSheet" aria-labelledby="saveHelp"><div class="line"><b id="saveHelp">长按下方海报，选择「保存图片」</b><button id="closeSheet">关闭</button></div><img id="saveImage" alt="已生成的高清海报"><p>没有保存选项？试试长按转发给文件传输助手，再打开图片保存。</p></dialog>
 <header><strong>Fanfolio</strong><nav><a href="?showcase=pf26" target="_blank" rel="noopener">看样例</a><button id="demo">开始制作</button></nav></header>
@@ -287,7 +291,7 @@ header button{font-weight:650}
 <details><summary>更多设置</summary><div class="line"><input id="title" value="我的年度单曲大赏" list="titles" maxlength="28" aria-label="标题"></div><datalist id="titles"><option value="我的年度听歌大赏"><option value="这一年，我听过的专辑"><option value="我的私人音乐奖"><option value="My Music Awards"></datalist><label>当前格题目<input id="label" maxlength="22" aria-label="当前题目"></label><div class="line"><button id="left">前移一格</button><button id="right">后移一格</button><button id="clear">清空作品</button></div></details>
 <details open><summary>邀请朋友填同款</summary><p>链接只包含题目、版式和标题。导出模板文件后，朋友也可以在本地导入。</p><div class="line"><button id="link">复制同款链接</button><button id="tpl">保存模板</button><button id="imp">导入模板</button></div><input id="json" type="file" accept=".json" hidden></details>
 <details id="club"><summary>匿名榜单与同好匹配</summary><p id="notice">仅限 2026 年版。仅提交原题下的音乐名称与艺人，供统计和匿名对比。自定义题目、照片、署名不会提交。重复提交会覆盖本浏览器同类答卷。</p><button id="vote">同意并提交</button> <button id="withdraw">撤回</button><div id="report"></div></details>
-<p>全球搜索经 Cloudflare 查询 MusicBrainz 和备用曲库 Deezer，必要时直连 MusicBrainz。仅缓存公开曲目资料，搜索词不写入分析事件。筛选内置曲目时也可能联网获取封面，搜索封面来自 Cover Art Archive，榜单封面由本站提供。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
+<p>全球搜索经 Cloudflare 查询 MusicBrainz 和备用曲库 Deezer，必要时直连 MusicBrainz。缓存公开曲目资料和封面，搜索词不写入分析事件。筛选内置曲目时也可能联网获取封面，搜索封面来自 Cover Art Archive 或 Deezer，榜单封面由本站提供。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
 <details><summary>匿名分析与反馈</summary>
 <p>自愿参与，不影响制作。允许后，Fanfolio 通过 Cloudflare（数据库位于北美西部）处理随机浏览器标识、操作事件、耗时、渠道、语言和设备类别，分析制作流程并改进搜索。网络服务商可处理连接 IP。事件保留约 90 天，删除后保留两天随机标识防止重传，本地待发送记录最长重试 24 小时。不上传照片、填表人、关键词或联系方式到分析服务。公开榜单另行授权。清除浏览器数据后无法找回删除凭据。</p>
 <p id="privacyNote" role="status"></p><button id="allow">允许匿名分析</button> <button id="forget">退出并删除数据</button>
@@ -671,15 +675,15 @@ function render(){
 function put(r){const target=pos;remember();const replaced=!!picks[pos];picks[pos]=r;improveArt(r);analytics.fill(replaced,r.req||null,r.req?'global':r.manualText?'text':r.a?'local':r.t?'text':'photo');if(!analytics.variant('A'))for(let j=1;j<n;j++){let m=(pos+j)%n;if(!picks[m]){pos=m;break}}render();animateOnce($('strip').children[target],'new');if(matchMedia('(max-width:760px)').matches&&document.activeElement?.closest('#list')){$('q').blur();if($('strip').getBoundingClientRect().top<0)$('strip').scrollIntoView({block:'start'})}}
 const preferred=new Map([['d685037e-a15f-4cd1-8bad-16225120fa58','release/d9d99d39-93ce-4d65-b15a-4a0d77f220d8']])
 function sources(r){
- return [...new Set([preferred.get(r.id),r.front&&'release/'+r.front,r.id,...(r.groupIds||[]),...(r.versions||[])].filter(Boolean))]
+ return [...new Set([preferred.get(r.id),r.albumId&&'dz/'+r.albumId,r.front&&'release/'+r.front,r.id,...(r.groupIds||[]),...(r.versions||[])].filter(Boolean))]
 }
 async function loadArt(r,img,label){
  const keys=sources(r)
  if(!keys.length){
   if(!r.featured){
-   r.img=card('','',pos);r.art=true
+   r.preview.dataset.cover='暂无封面';r.img=card('','',pos);r.art=true
    img.src=r.img.toDataURL()
-   label.textContent=r.a+(r.provider==='deezer'?' · Deezer · 可换图':' · 可换图')
+   label.textContent=r.a+' · 暂无封面，可换图'
   }
   return
  }
@@ -691,20 +695,20 @@ async function loadArt(r,img,label){
    load.end('ok',0,pic.cacheHit?'cache':undefined)
    if(r.autoKey)return
    r.img=pic;r.art=true;r.coverKey=key
-   img.replaceWith(pic.cloneNode());label.textContent=r.a+' · 封面'
+   delete r.preview.dataset.cover;img.replaceWith(pic.cloneNode());label.textContent=r.a+' · 封面'
    if(picks.includes(r)){draw();renderStrip()}
    return
   }
   if(!img.isConnected&&!picks.includes(r))break
  }
- load.end('error');if(r.autoKey)return;label.textContent=r.a+' · 封面暂不可用'
+ load.end('error');if(r.autoKey)return;r.preview.dataset.cover='加载失败';label.textContent=r.a+' · 封面加载失败，可换图'
 }
 function item(r){
  const b=el('button'),img=el('img'),s=el('span'),a=el('small')
  img.alt='';img.style.background='#f1f3f7';s.textContent=r.t;a.textContent=r.a+' · 封面加载中'
  s.append(a)
  if(r.detail){const detail=el('small');detail.textContent=r.detail;s.append(detail)}
- b.append(img,s);$('list').append(b);r.preview=b;b.onclick=()=>put(r)
+ b.append(img,s);$('list').append(b);r.preview=b;b.dataset.cover='加载中';b.onclick=()=>put(r)
  r.initialArt=(r.featured?featuredCover(r,img,a):loadArt(r,img,a)).finally(()=>{r.finished=true})
 }
 let artSlot=-1,artQuery=0,finishCover,finishAlbum
@@ -803,9 +807,10 @@ const covers=new Map(),loadedCovers=new Set()
 function cover(id){
  if(covers.has(id))return covers.get(id)
  const pending=(async()=>{
-  for(const size of [500,250]){
+  const dz=/^dz\/[1-9]\d{0,12}$/.test(id)
+  for(const size of dz?[500]:[500,250]){
    try{
-    const pic=await remotePic('https://coverartarchive.org/'+(id.startsWith('release/')?id:'release-group/'+id)+'/front-'+size)
+    const pic=await remotePic(dz?catalogHost+'/cover/'+id.slice(3):'https://coverartarchive.org/'+(id.startsWith('release/')?id:'release-group/'+id)+'/front-'+size)
     if(covers.has(id))loadedCovers.add(id)
     return pic
    }catch{}
@@ -885,11 +890,22 @@ for(const d of catalog){
  }
 }
 const cleanTerm=q=>q.normalize('NFKC').replace(/[+!^~*?:{}()\[\]"\/\\&|]/g,' ').trim().slice(0,160)
+const mainTitle=s=>s.replace(/\s*(?:[（(\[]\s*)?\b(?:feat(?:uring)?|ft)\.?\s+.+$/i,'').trim()||s
+function parseMusic(q,by){
+ const parts=by?[q]:q.split(/\s+[-–—－]\s+|[—－]/).map(v=>v.trim())
+ if(parts.length!==2||!parts.every(Boolean))return {title:mainTitle(q),artist:by}
+ const [left,right]=parts
+ if(aliases.has(norm(right))&&!aliases.has(norm(left)))return {title:mainTitle(left),artist:right}
+ return {title:mainTitle(right),artist:mainTitle(left),flex:!aliases.has(norm(left))}
+}
 function musicUrl(q,song,by=''){
+ const parsed=parseMusic(q,by)
+ q=parsed.title;by=parsed.artist
  if(by){
   const name=aliases.get(norm(by))?.name||by
   const field=song?'recording':'releasegroup'
-  const query='artist:"'+cleanTerm(name)+'"'+(q?' AND '+field+':"'+cleanTerm(q)+'"':'')
+  let query='artist:"'+cleanTerm(name)+'"'+(q?' AND '+field+':"'+cleanTerm(q)+'"':'')
+  if(parsed.flex)query='('+query+') OR (artist:"'+cleanTerm(q)+'" AND '+field+':"'+cleanTerm(mainTitle(by))+'")'
   return 'https://musicbrainz.org/ws/2/'+(song?'recording':'release-group')+'?'+new URLSearchParams({query,fmt:'json',limit:song?40:100})
  }
  const alias=aliases.get(norm(q)),field=song?'recording':'releasegroup'
@@ -971,7 +987,7 @@ async function improveArt(r){
    if(!pic){outcome='error';continue}
    r.img=pic;r.art=true;r.autoKey=r.coverKey=key
    const preview=r.preview
-   if(preview?.isConnected){preview.querySelector('img').replaceWith(pic.cloneNode());preview.querySelector('small').textContent=r.a+' · 封面'}
+   if(preview){delete preview.dataset.cover;preview.querySelector('img').replaceWith(pic.cloneNode());preview.querySelector('small').textContent=r.a+' · 封面'}
    draw();renderStrip();outcome='ok';break
   }
  }catch{outcome='error'}
@@ -993,7 +1009,7 @@ async function lookup(q,by,song,onRetry){
  const artist=query.match(/artist:"([^"]+)"/)?.[1]||aliases.get(norm(by||q))?.name||by
  try{
   const res=await fetch(catalogHost+'/search',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
-   body:JSON.stringify({title,artist,song}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10800)])})
+   body:JSON.stringify({title,artist,song,flex:parseMusic(q,by).flex}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10800)])})
   if(!res.ok)throw Error('HTTP '+res.status)
   const {rows,source,cache}=await res.json()
   if(!Array.isArray(rows))throw Error('catalog')
@@ -1009,8 +1025,10 @@ async function lookup(q,by,song,onRetry){
   return searchMusic(direct,onRetry,true)
  }
 }
-function rankMusic(rows,q,song){
- const found=new Map(),term=norm(q.split(/\s+[–—-]\s+/).at(-1))
+function rankMusic(rows,q,song,by=''){
+ const parsed=parseMusic(q,by)
+ const found=new Map(),term=norm(parsed.title)
+ const selected=String($('year').value||reviewYear())
  for(const d of rows){
   const credits=d['artist-credit']||[],a=credits.map(o=>o.name||o.artist?.name).join(' · ')||'未知艺人'
   const title=d.title?.trim()
@@ -1021,18 +1039,21 @@ function rankMusic(rows,q,song){
   const type=song?'':d['primary-type']||''
   const variant=[d.disambiguation,...(d['secondary-types']||[])].join(' ').match(/live|remix|instrumental|karaoke|demo|acoustic/i)?.[0]?.toLowerCase()||''
   const key=JSON.stringify([credits.map(o=>o.artist?.id||norm(o.name||a)),norm(base||title),type,variant])
-  const score=Number(d.score||0)+(norm(title)===term?90:0)+(norm(a)===term?40:0)+albumWeight(d)
+  const core=norm(mainTitle(base))
+  const exact=core===term&&artistMatch({a},parsed.artist)||parsed.flex&&core===norm(mainTitle(parsed.artist))&&artistMatch({a},parsed.title)
+  const year=d['first-release-date']?.slice(0,4)||rel?.date?.slice(0,4)
+  const score=Number(d.score||0)+(exact?160+(year===selected?75:0)+Math.min(45,(d.popularity||0)/18000):0)+(norm(a)===term?40:0)+albumWeight(d)
     +(song?Math.min(60,12*Math.log2(1+releases.length))+editionScore(rel||{}):Math.min(30,d.count||d['release-count']||d.releases?.length||0))
     +(id?5:0)-(variant?30:0)-(base!==title?18:0)-(d['secondary-types']?.includes('Compilation')?20:0)
-  const year=d['first-release-date']?.slice(0,4)||rel?.date?.slice(0,4)
   const detail=[year,song?rel?.title:({Album:'专辑',Single:'单曲',EP:'EP'}[type]||type),variant||d.disambiguation].filter(Boolean).join(' · ')
   const groupIds=(song?releases.map(v=>v['release-group']?.id):[id]).filter(mbid)
   const versions=releases.filter(v=>mbid(v.id)&&v.status!=='Bootleg'&&v['cover-art-archive']?.front!==false).map(v=>'release/'+v.id)
   const old=found.get(key)
-  const candidate={a,title,provider:d.source,front:fronts(releases).find(v=>editionScore(v)>=42)?.id,id:mbid(id)?id:null,score,detail,groupIds,versions}
+  const candidate={a,title,exact,albumId:Number.isSafeInteger(d.albumId)?d.albumId:null,provider:d.source,front:fronts(releases).find(v=>editionScore(v)>=42)?.id,id:mbid(id)?id:null,score,detail,groupIds,versions}
   const best=!old||old.score<score?candidate:old
   if(old){
    const other=best===old?candidate:old
+   best.albumId??=other.albumId
    best.groupIds=[...new Set([...best.groupIds,...other.groupIds])]
    best.versions=[...new Set([...best.versions,...other.versions])]
   }
@@ -1069,11 +1090,11 @@ function decodeAsset(path){
 async function featuredCover(r,img,label){
  try{
   const pic=await decodeAsset(r.featured)
-  r.art=true;r.img=pic
+  r.art=true;r.img=pic;delete r.preview.dataset.cover
   img.replaceWith(pic.cloneNode())
   label.textContent=r.a+' · '+r.source
   if(picks.includes(r)){draw();renderStrip()}
- }catch{label.textContent=r.a+' · 封面暂不可用'}
+ }catch{r.preview.dataset.cover='加载失败';label.textContent=r.a+' · 封面加载失败，可换图'}
 }
 let matches=[],pool=null,basePool=null
 const fields=()=>({title:$('q').value.trim(),by:$('artistFilter').value.trim()})
@@ -1175,12 +1196,13 @@ try{
 const artist=!song&&!by&&aliases.get(norm(q))?.id
 const data=await lookup(q,by,song,reason=>{if(token===seq){retry=reason;$('msg').textContent='正在搜索，'+reason+'。'}})
 if(token!==seq)return op.end('abort')
-const out=rankMusic(data[song?'recordings':'release-groups'],q||by,song)
+const out=rankMusic(data[song?'recordings':'release-groups'],q,song,by)
 op.end('ok',out.length)
 const kept=out.length||!pool?showResults(out,q,op.request_id,by):0
 if(!out.length&&pool?.rows.length&&!kept){refine();$('msg').textContent='全球未找到新匹配，已保留原结果';return}
 $('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+(data.source==='deezer'?' · 备用曲库':'')+(kept?' · 本地匹配已保留':' · 点选填入'):
- kept?'全球曲库未匹配，可选本地结果':'未匹配，可补充艺人名或直接填入文字'
+ kept?'全球曲库未匹配，可选本地结果':'未找到匹配作品，可只搜歌名或手填作品'
+if(song&&out.length&&q&&(by||parseMusic(q,by).artist)&&!kept&&!out.some(r=>r.exact))$('msg').textContent='全球结果 · 未找到完全匹配，以下为相关歌曲'
 }catch(err){
  op.end(err.name==='TimeoutError'?'timeout':token!==seq?'abort':'error')
  if(token===seq){

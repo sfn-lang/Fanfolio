@@ -15,6 +15,21 @@ const assert=require('node:assert/strict')
   })
   await p.route('https://coverartarchive.org/**',r=>r.fulfill({path:'preview0.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}}))
   await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href)
+  const checks=await p.evaluate(async()=>{
+   const sample=(artist,year)=>({title:'Example (Feat. Guest)', 'artist-credit':[{name:artist}], 'first-release-date':year})
+   const rows=[sample('A','2025'),sample('B','2026')]
+   const first=q=>rankMusic(rows,q,true)[0].a
+   const prior=$('year').value
+   $('year').value='2026'
+   const result=[first('Example'),first('Example - A'),first('A - Example'),mainTitle('Example ft. Guest')]
+   $('year').value='2025';result.push(first('Example'));$('year').value=prior
+   const empty={a:'Artist',t:'Song'}
+   item(empty);result.push(empty.preview.dataset.cover)
+   const failed={...empty,featured:'data:image/png;base64,AA=='}
+   item(failed);result.push(failed.preview.dataset.cover);await failed.initialArt;result.push(failed.preview.dataset.cover)
+   return result
+  })
+  assert.deepEqual(checks,['B','A','A','Example','A','暂无封面','加载中','加载失败'])
   await p.evaluate(id=>put(entry('Artist','Album',0,id)),group)
   await p.waitForFunction(()=>picks[0]?.autoKey)
   assert.equal(await p.evaluate(()=>picks[0].autoKey),'release/'+ids[4])
