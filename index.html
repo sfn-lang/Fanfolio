@@ -248,6 +248,9 @@ header button{font-weight:650}
 #list.gallery:not([hidden]):has(button:only-child){max-height:none}
 #progress #changeArt{font-size:13px;white-space:normal;line-height:1.3;max-width:106px}
 @media(max-width:365px){#form label{padding:0 4px}#form #go{padding:0 6px;font-size:13px}#upload small,#custom small{font-size:10px}#progress #changeArt{max-width:65px}}
+.draftBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#53617b;margin:6px 0}
+.draftBar label{display:flex;align-items:center;gap:5px;min-height:32px;color:#273350;cursor:pointer}
+#keepDraft{margin:0;width:17px;height:17px;accent-color:#2643ee}
 </style>
 <dialog id="saveSheet" aria-labelledby="saveHelp"><div class="line"><b id="saveHelp">长按下方海报，选择「保存图片」</b><button id="closeSheet">关闭</button></div><img id="saveImage" alt="已生成的高清海报"><p>没有保存选项？试试长按转发给文件传输助手，再打开图片保存。</p></dialog>
 <header><strong>Fanfolio</strong><nav><a href="?showcase=pf26" target="_blank" rel="noopener">看样例</a><button id="demo">开始制作</button></nav></header>
@@ -262,13 +265,14 @@ header button{font-weight:650}
 <div class="line"><button class="primary" id="save">保存高清 PNG</button><button id="send">分享图片</button><button id="copy">复制图片</button></div>
 <button id="back">编辑作品</button><p id="hint"></p></section>
 <aside><h1 id="heading">我的年度单曲大赏</h1>
+<div class="draftBar"><label><input type="checkbox" id="keepDraft">在这台设备保留草稿</label><span id="draftState" role="status">仅本机，含照片和署名</span></div>
 <div class="line author"><label for="by">填表人</label><input id="by" maxlength="24" placeholder="选填" autocomplete="off"><label for="year">年份</label><input id="year" inputmode="numeric" maxlength="4" aria-label="年份"></div>
 <div class="line"><select id="kind" aria-label="题目"><option>年度专辑</option><option selected>年度单曲</option><option>追星瞬间</option></select><select id="size" aria-label="格数"><option value="9">九宫格</option><option value="12">十二宫格</option></select><select id="look" aria-label="版式"><option>白底黑框</option><option>蓝调画册</option></select></div>
 <div id="presetNote" hidden>已按 Pitchfork 2025 专辑榜填入作品，题目由你评选。<a href="./index.html">从空白开始</a></div><p id="moveHelp" hidden>拖动缩略图可换位，题目不变</p><div id="strip" role="group" aria-label="切换题目"></div><div id="progress" class="line"><b id="num"></b><span id="current"></span><button id="changeArt" hidden>换封面<small>可从相册选</small></button><button id="del">移除</button></div>
 <div id="moments" hidden><button id="photo" class="primary">从相册选图</button><p>可多选，依次填入空格。点海报中的格子可单独换图。照片仅在本机处理。</p><details><summary>也可以填写文字</summary><div class="line"><input id="memoryText" maxlength="60" placeholder="写下这个瞬间" aria-label="回忆文字"><button id="memoryAdd">填入</button></div></details></div>
 <form class="line" id="form" autocomplete="off">
-<label><span id="workLabel">歌名</span><input type="search" aria-label="搜索" id="q" maxlength="120" placeholder="如 Chains"></label>
-<label>艺人<input type="search" id="artistFilter" maxlength="100" placeholder="如 ALD1"></label>
+<label><span id="workLabel">歌名</span><input type="search" aria-label="搜索" id="q" maxlength="120" placeholder="如 SWIM"></label>
+<label>艺人<input type="search" id="artistFilter" maxlength="100" placeholder="如 BTS"></label>
 <button class="primary" id="go">全球搜索</button></form>
 <p id="searchGuide">只填一栏也能搜。补填另一栏，先筛选已有结果。</p>
 <div id="tools"><p id="msg" role="status"></p><div id="views" role="group" aria-label="选曲视图">
@@ -279,11 +283,11 @@ header button{font-weight:650}
 <div id="quick" style="display:none"><button id="preview">查看海报 <span id="filled"></span></button><button onclick="$('save').click()">保存 PNG</button></div>
 <h2>我的选曲偏好</h2><div id="taste"></div>
 <input id="file"  type="file" accept="image/*" multiple hidden>
-<p>也可以直接粘贴图片。照片仅在本机处理，刷新前请保存成品。</p>
+<p>也可以直接粘贴图片。照片仅在本机处理。未开启草稿时，请在离开前保存成品。</p>
 <details><summary>更多设置</summary><div class="line"><input id="title" value="我的年度单曲大赏" list="titles" maxlength="28" aria-label="标题"></div><datalist id="titles"><option value="我的年度听歌大赏"><option value="这一年，我听过的专辑"><option value="我的私人音乐奖"><option value="My Music Awards"></datalist><label>当前格题目<input id="label" maxlength="22" aria-label="当前题目"></label><div class="line"><button id="left">前移一格</button><button id="right">后移一格</button><button id="clear">清空作品</button></div></details>
 <details open><summary>邀请朋友填同款</summary><p>链接只包含题目、版式和标题。导出模板文件后，朋友也可以在本地导入。</p><div class="line"><button id="link">复制同款链接</button><button id="tpl">保存模板</button><button id="imp">导入模板</button></div><input id="json" type="file" accept=".json" hidden></details>
 <details id="club"><summary>匿名榜单与同好匹配</summary><p id="notice">仅限 2026 年版。仅提交原题下的音乐名称与艺人，供统计和匿名对比。自定义题目、照片、署名不会提交。重复提交会覆盖本浏览器同类答卷。</p><button id="vote">同意并提交</button> <button id="withdraw">撤回</button><div id="report"></div></details>
-<p>全球搜索将关键词发送至 MusicBrainz，筛选内置曲目时也可能联网获取封面，搜索封面来自 Cover Art Archive，榜单封面由本站提供。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
+<p>全球搜索经 Cloudflare 查询 MusicBrainz 和备用曲库 Deezer，必要时直连 MusicBrainz。仅缓存公开曲目资料，搜索词不写入分析事件。筛选内置曲目时也可能联网获取封面，搜索封面来自 Cover Art Archive，榜单封面由本站提供。请只分享有权使用的图片。无可用封面时显示原创字卡。</p>
 <details><summary>匿名分析与反馈</summary>
 <p>自愿参与，不影响制作。允许后，Fanfolio 通过 Cloudflare（数据库位于北美西部）处理随机浏览器标识、操作事件、耗时、渠道、语言和设备类别，分析制作流程并改进搜索。网络服务商可处理连接 IP。事件保留约 90 天，删除后保留两天随机标识防止重传，本地待发送记录最长重试 24 小时。不上传照片、填表人、关键词或联系方式到分析服务。公开榜单另行授权。清除浏览器数据后无法找回删除凭据。</p>
 <p id="privacyNote" role="status"></p><button id="allow">允许匿名分析</button> <button id="forget">退出并删除数据</button>
@@ -364,6 +368,7 @@ function caption(r,left,top,width,context=x){
  context.restore()
 }
 function draw(){
+ if(typeof persistDraft==='function')persistDraft()
 let heading=$('title').value.trim()||titles[k],year=$('year').value.trim()
 if(!/^\d{4}$/.test(year))year=reviewYear()
 if(titles.includes(heading)||/^我的\d{4}年度(听歌大赏|单曲大赏|追星回忆)$/.test(heading))
@@ -657,7 +662,7 @@ function render(){
  $('upload').hidden=k===2
  $('searchGuide').hidden=k===2
  $('workLabel').textContent=k===0?'专辑名':'歌名'
- $('q').placeholder=k===0?'如 EUPHORIA':'如 Chains'
+ $('q').placeholder=k===0?'如 ARIRANG':'如 SWIM'
  $('custom').querySelector('small').textContent=k===0?'写专辑名和艺人':'写歌名和艺人'
  $('form').hidden=k===2
  $('form').style.display=k===2?'none':''
@@ -670,7 +675,14 @@ function sources(r){
 }
 async function loadArt(r,img,label){
  const keys=sources(r)
- if(!keys.length)return
+ if(!keys.length){
+  if(!r.featured){
+   r.img=card('','',pos);r.art=true
+   img.src=r.img.toDataURL()
+   label.textContent=r.a+(r.provider==='deezer'?' · Deezer · 可换图':' · 可换图')
+  }
+  return
+ }
  const load=analytics.begin('cover',loadedCovers.has(keys[0])?'cache':'network')
  label.textContent=r.a+' · 封面加载中'
  for(const key of keys.slice(0,3)){
@@ -808,7 +820,7 @@ let searchController,previousRequest=0
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 // In-memory only. No raw queries in persistent storage.
 const searches=new Map()
-async function searchMusic(url,onRetry=()=>{}){
+async function searchMusic(url,onRetry=()=>{},once=false){
  const known=searches.get(url)
  if(known&&Date.now()-known.time<300000)return known.data
  const endpoint=new URL(url)
@@ -833,13 +845,13 @@ async function searchMusic(url,onRetry=()=>{}){
    res=await fetch(endpoint,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8500)])})
    if(res.ok)data=await res.json()
   }catch(error){
-   if(attempt||controller.signal.aborted||error.name!=='TimeoutError')throw error
+   if(once||attempt||controller.signal.aborted||error.name!=='TimeoutError')throw error
    endpoint.searchParams.set('limit','20')
    onRetry('响应较慢，正在重试')
    continue
   }
   if(res.ok){
-   if(attempt<3&&query&&!relaxed&&((strict&&!data[rows]?.some(v=>norm(v.title)===norm(term)))||(!strict&&!data[rows]?.length&&generic!==query))){relaxed=true;if(!strict)attempt=2;continue}
+   if(!once&&attempt<3&&query&&!relaxed&&((strict&&!data[rows]?.some(v=>norm(v.title)===norm(term)))||(!strict&&!data[rows]?.length&&generic!==query))){relaxed=true;if(!strict)attempt=2;continue}
    if(data[rows]?.length){
     if(searches.size>=16)searches.delete(searches.keys().next().value)
     searches.set(url,{data,time:Date.now()})
@@ -849,7 +861,7 @@ async function searchMusic(url,onRetry=()=>{}){
   const after=res.headers.get('Retry-After')
   const required=!after?0:/^\d+$/.test(after)?Number(after)*1000:Date.parse(after)-Date.now()
   const delay=Math.max(1500*2**attempt+Math.random()*350,required||0)
-  if(![429,502,503,504].includes(res.status)||attempt>=2||delay>6000)throw Error('HTTP '+res.status)
+  if(once||![429,502,503,504].includes(res.status)||attempt>=2||delay>6000)throw Error('HTTP '+res.status)
   onRetry('曲库繁忙，正在自动重试')
   await pause(delay)
   controller.signal.throwIfAborted()
@@ -968,6 +980,35 @@ async function improveArt(r){
   if(picks.includes(r))analytics.track('cover_rank_result',{method:'edition',status:outcome})
  }
 }
+const catalogHost='__CATALOG_HOST__'
+async function lookup(q,by,song,onRetry){
+ const direct=musicUrl(q,song,by)
+ if(!catalogHost.startsWith('https://'))return searchMusic(direct,onRetry)
+ const hit=searches.get(direct)
+ if(hit&&Date.now()-hit.time<300000)return hit.data
+ searchController?.abort()
+ const controller=searchController=new AbortController()
+ const query=new URL(direct).searchParams.get('query')||''
+ const title=query.match(/(?:recording|releasegroup):"([^"]+)"/)?.[1]||''
+ const artist=query.match(/artist:"([^"]+)"/)?.[1]||aliases.get(norm(by||q))?.name||by
+ try{
+  const res=await fetch(catalogHost+'/search',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+   body:JSON.stringify({title,artist,song}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10800)])})
+  if(!res.ok)throw Error('HTTP '+res.status)
+  const {rows,source,cache}=await res.json()
+  if(!Array.isArray(rows))throw Error('catalog')
+  const data={[song?'recordings':'release-groups']:rows,source,cache}
+  if(rows.length){
+   if(searches.size>=16)searches.delete(searches.keys().next().value)
+   searches.set(direct,{data,time:Date.now()})
+  }
+  return data
+ }catch(err){
+  if(controller.signal.aborted)throw err
+  onRetry('正在尝试直连曲库')
+  return searchMusic(direct,onRetry,true)
+ }
+}
 function rankMusic(rows,q,song){
  const found=new Map(),term=norm(q.split(/\s+[–—-]\s+/).at(-1))
  for(const d of rows){
@@ -988,7 +1029,7 @@ function rankMusic(rows,q,song){
   const groupIds=(song?releases.map(v=>v['release-group']?.id):[id]).filter(mbid)
   const versions=releases.filter(v=>mbid(v.id)&&v.status!=='Bootleg'&&v['cover-art-archive']?.front!==false).map(v=>'release/'+v.id)
   const old=found.get(key)
-  const candidate={a,title,front:fronts(releases).find(v=>editionScore(v)>=42)?.id,id:mbid(id)?id:null,score,detail,groupIds,versions}
+  const candidate={a,title,provider:d.source,front:fronts(releases).find(v=>editionScore(v)>=42)?.id,id:mbid(id)?id:null,score,detail,groupIds,versions}
   const best=!old||old.score<score?candidate:old
   if(old){
    const other=best===old?candidate:old
@@ -1003,7 +1044,6 @@ function rankMusic(rows,q,song){
 const recentHits=[
  [2,'BTS','ARIRANG','SWIM','防弹少年团 防彈少年團 방탄소년단'],
  [0,'周杰伦','太阳之子','太阳之子','周杰倫 Jay Chou 太陽之子'],
- [10,'ALPHA DRIVE ONE','EUPHORIA','Chains','ALD1 알파드라이브원'],
  [3,'IVE','REVIVE+','BANG BANG','아이브 芙'],
  [8,'周深','热烈盛开','热烈盛开','周深 Zhou Shen 熱烈盛開'],
  [4,'BLACKPINK','DEADLINE','GO','블랙핑크 粉墨'],
@@ -1041,7 +1081,7 @@ function artistMatch(r,by){
  if(!by)return true
  if(!norm(by))return r.a.trim()===by.trim()
  const artist=norm(aliases.get(norm(by))?.name||by)
- return norm(r.a).includes(artist)||norm(r.a).includes(norm(by))||
+ return norm(aliases.get(norm(r.a))?.name||r.a).includes(artist)||norm(r.a).includes(norm(by))||
   (r.alt||'').split(' ').some(v=>v&&norm(v)===norm(by))
 }
 function showPool(rows){
@@ -1102,6 +1142,7 @@ function local(){
  if(k===1)picks26.forEach(([a,t],i)=>add(a,t,'','pf26/'+(i+1)+'.webp','Pitchfork 2026'))
  addHits(earlierHits)
  if(!k)picks25.forEach(([a,t],i)=>add(a,t,'','pf25/'+(i+1)+'.webp','Pitchfork 2025'))
+ addHits([[10,'ALPHA DRIVE ONE','EUPHORIA','Chains','ALD1 알파드라이브원']])
  if(raw&&!k)for(const d of catalog)if(d.id&&artistMatch(d,by)&&norm(d.r).includes(q))item(entry(d.a,d.t,d.i,d.id))
  $('msg').textContent=$('list').childElementCount?(raw||by?'已匹配本地曲库，可直接填入':'精选作品 · 点选填入'):'本地未找到，试试全球搜索'
 }
@@ -1128,17 +1169,17 @@ $('moreResults').hidden=true
 const ticker=setInterval(()=>{
  if(token!==seq)return clearInterval(ticker)
  const elapsed=Math.floor((performance.now()-started)/1000)
- if(elapsed>=3)$('msg').textContent='正在搜索，'+(retry||'已等 '+elapsed+' 秒')+'。'+(elapsed>=8?'可先选本地结果或填入文字。':'不用重复点击。')
+ if(elapsed>=3)$('msg').textContent='正在搜索，'+(retry||'已等 '+elapsed+' 秒')+'。'+(elapsed>=8?'可先选本地结果或手填作品。':'不用重复点击。')
 },1000)
 try{
 const artist=!song&&!by&&aliases.get(norm(q))?.id
-const data=await searchMusic(musicUrl(q,song,by),reason=>{if(token===seq){retry=reason;$('msg').textContent='正在搜索，'+reason+'。'}})
+const data=await lookup(q,by,song,reason=>{if(token===seq){retry=reason;$('msg').textContent='正在搜索，'+reason+'。'}})
 if(token!==seq)return op.end('abort')
 const out=rankMusic(data[song?'recordings':'release-groups'],q||by,song)
 op.end('ok',out.length)
 const kept=out.length||!pool?showResults(out,q,op.request_id,by):0
 if(!out.length&&pool?.rows.length&&!kept){refine();$('msg').textContent='全球未找到新匹配，已保留原结果';return}
-$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+(kept?' · 本地匹配已保留':' · 点选填入'):
+$('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全球结果')+(data.source==='deezer'?' · 备用曲库':'')+(kept?' · 本地匹配已保留':' · 点选填入'):
  kept?'全球曲库未匹配，可选本地结果':'未匹配，可补充艺人名或直接填入文字'
 }catch(err){
  op.end(err.name==='TimeoutError'?'timeout':token!==seq?'abort':'error')
@@ -1146,7 +1187,7 @@ $('msg').textContent=out.length?(artist?'全球结果 · 艺人发行组':'全�
   if(pool)refine();else local()
   const busy=/HTTP (503|429)/.test(err.message)
   const why=busy?'全球曲库繁忙':err.name==='TimeoutError'?'全球搜索超时':'暂时连不上全球曲库'
-  $('msg').textContent=why+'，'+($('list').childElementCount?'可直接选下方结果':'可点「手填作品」或「相册多选」')+'。稍后可重新搜索。'
+  $('msg').textContent=why+'，'+($('list').childElementCount?'可直接选下方结果':'可点「手填作品」或「相册多选」')+'。稍等片刻再试，无需连续点击。'
  }
 }finally{clearInterval(ticker)}}
 function manualEntry(){
@@ -1206,6 +1247,100 @@ async function files(fs,done){
 $('file').onchange=e=>{files([...e.target.files],finishAlbum);e.target.value=''}
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();files([...e.clipboardData.files])}}
 const drafts=new Map()
+let draftReady=false,dbPromise,saveNo=0
+const snapshots=new WeakMap()
+const draftKey=()=>chart&&charts.includes(chart)?chart:'editor'
+function storageDB(){
+ return dbPromise??=new Promise((resolve,reject)=>{
+  const open=indexedDB.open('FanfolioLocalDrafts',1)
+  open.onupgradeneeded=()=>open.result.createObjectStore('posters')
+  open.onerror=()=>reject(open.error)
+  open.onsuccess=()=>resolve(open.result)
+ })
+}
+async function storeDraft(action,value){
+ const db=await storageDB()
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('posters',action==='get'?'readonly':'readwrite')
+  const store=tx.objectStore('posters')
+  const request=action==='put'?store.put(value,draftKey()):store[action](draftKey())
+  tx.oncomplete=()=>resolve(request.result)
+  tx.onabort=()=>reject(tx.error)
+ })
+}
+function packSlot(r){
+ if(!r)return null
+ let image=snapshots.get(r.img)
+ if(!image){
+  const z=el('canvas')
+  const w=r.img.naturalWidth||r.img.width,h=r.img.naturalHeight||r.img.height
+  const ratio=Math.min(1,900/Math.max(w,h))
+  z.width=Math.max(1,Math.round(w*ratio));z.height=Math.max(1,Math.round(h*ratio))
+  z.getContext('2d').drawImage(r.img,0,0,z.width,z.height)
+  image=z.toDataURL('image/webp',.92)
+  snapshots.set(r.img,image)
+ }
+ const {a,t,id,art,manualText,coverKey,groupIds,versions,featured}=r
+ return {a,t,id,art,manualText,coverKey,groupIds,versions,featured,image}
+}
+function persistDraft(){
+ if(!draftReady||!$('keepDraft').checked)return
+ const version=++saveNo
+ $('draftState').textContent='保存中…'
+ try{
+  const pages=new Map(drafts);pages.set(k,snapshot())
+  const data={active:k,by:$('by').value,look:$('look').selectedIndex,
+   pages:[...pages.values()].map(v=>({...v,p:v.p.map(packSlot)}))}
+  storeDraft('put',data).then(()=>{
+   if(version===saveNo)$('draftState').textContent='已存本机 · 取消即删除'
+  }).catch(()=>draftError(version))
+ }catch{draftError(version)}
+}
+function draftError(version){
+ if(version===saveNo)$('draftState').textContent='保存失败，请先导出图片'
+}
+async function startDraft(){
+ if(showing)return
+ if(location.hash){$('keepDraft').closest('.draftBar').hidden=true;return}
+ const box=$('keepDraft')
+ box.onchange=async()=>{
+  draftReady=true
+  if(box.checked)return persistDraft()
+  ++saveNo
+  box.disabled=true
+  try{await storeDraft('delete');$('draftState').textContent='本机草稿已删除'}
+  catch{$('draftState').textContent='删除失败，请清除此站点数据'}
+  finally{box.disabled=false}
+ }
+ const version=saveNo
+ let interacted=false
+ const stop=()=>{interacted=true}
+ document.addEventListener('input',stop,true)
+ document.addEventListener('pointerdown',stop,true)
+ try{
+  const data=await storeDraft('get')
+  if(!data)return
+  const saved=await Promise.all(data.pages.map(async v=>({...v,p:await Promise.all(v.p.map(async r=>{
+   if(!r)return null
+   const {image,...fields}=r,img=new Image()
+   if(!image.startsWith('data:image/'))throw Error()
+   img.src=image;await img.decode();snapshots.set(img,image)
+   return {...fields,img,finished:true}
+  }))})))
+  if(interacted||saveNo!==version)return
+  for(const v of saved)drafts.set(v.k,v)
+  $('by').value=data.by;$('look').selectedIndex=data.look
+  restore(drafts.get(data.active));box.checked=true
+  $('draftState').textContent='已恢复 · 取消即删除'
+ }catch{$('draftState').textContent='无法读取本机草稿'}
+ finally{
+  document.removeEventListener('input',stop,true);document.removeEventListener('pointerdown',stop,true)
+  draftReady=true
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persistDraft()})
+window.addEventListener('pagehide',persistDraft)
+
 $('kind').onchange=e=>{
  const next=e.target.selectedIndex
  if(k===next)return
@@ -1305,4 +1440,5 @@ if(!['127.0.0.1','localhost'].includes(location.hostname))$('club').hidden=true
 if(showing||preset)loadChart()
 render();if(!showing)local();if(location.hash.length>1){try{apply(decodeURIComponent(location.hash.slice(1)))}catch{toast('链接无效')}}else if(showing)spotlight(0)
 analytics.init()
+startDraft()
 </script></html>

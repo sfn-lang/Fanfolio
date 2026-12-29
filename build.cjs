@@ -10,7 +10,7 @@ for(let i=chart==='hits'?0:1;i<=(chart==='hits'?10:9);i++){
  fs.copyFileSync(asset,'public/'+asset)
 }
 }
-fs.copyFileSync('index.html','public/index.html')
+fs.writeFileSync('public/index.html',fs.readFileSync('index.html','utf8').replace('__CATALOG_HOST__','https://fanfolio-catalog.startfromnlp.workers.dev'))
 
 const endpoint=process.env.FF_ENDPOINT||''
 if(endpoint&&!/^https:\/\/fanfolio-events\.[a-z0-9-]+\.workers\.dev$/.test(endpoint))throw Error('Invalid endpoint')
