@@ -891,7 +891,16 @@ for(const d of catalog){
 }
 const cleanTerm=q=>q.normalize('NFKC').replace(/[+!^~*?:{}()\[\]"\/\\&|]/g,' ').trim().slice(0,160)
 const mainTitle=s=>s.replace(/\s*(?:[（(\[]\s*)?\b(?:feat(?:uring)?|ft)\.?\s+.+$/i,'').trim()||s
+for(const name of ['CODE KUNST','코드 쿤스트','코쿤'])aliases.set(norm(name),{name:'CODE KUNST'})
 function parseMusic(q,by){
+ if(!by&&!aliases.has(norm(q))&&!/\s+[-–—－]\s+|[—－]/.test(q)){
+  const words=q.trim().split(/\s+/)
+  for(let n=words.length-1;n>0;n--){
+   const head=words.slice(0,n).join(' '),tail=words.slice(-n).join(' ')
+   if(aliases.has(norm(head)))return {artist:head,title:mainTitle(words.slice(n).join(' '))}
+   if(aliases.has(norm(tail)))return {artist:tail,title:mainTitle(words.slice(0,-n).join(' '))}
+  }
+ }
  const parts=by?[q]:q.split(/\s+[-–—－]\s+|[—－]/).map(v=>v.trim())
  if(parts.length!==2||!parts.every(Boolean))return {title:mainTitle(q),artist:by}
  const [left,right]=parts
@@ -1014,7 +1023,7 @@ async function lookup(q,by,song,onRetry){
   const {rows,source,cache}=await res.json()
   if(!Array.isArray(rows))throw Error('catalog')
   const data={[song?'recordings':'release-groups']:rows,source,cache}
-  if(rows.length){
+  if(rows.length&&(!song||!artist||!title||rankMusic(rows,q,song,by).some(r=>r.exact))){
    if(searches.size>=16)searches.delete(searches.keys().next().value)
    searches.set(direct,{data,time:Date.now()})
   }
@@ -1059,7 +1068,7 @@ function rankMusic(rows,q,song,by=''){
   }
   found.set(key,best)
  }
- return [...found.values()].sort((a,b)=>b.score-a.score).map(d=>({...d,t:d.title}))
+ return [...found.values()].sort((a,b)=>Number(!!b.exact)-Number(!!a.exact)||b.score-a.score).map(d=>({...d,t:d.title}))
 }
 // Release artwork, not necessarily a standalone single. No inferred chart rank.
 const recentHits=[
@@ -1197,6 +1206,10 @@ const artist=!song&&!by&&aliases.get(norm(q))?.id
 const data=await lookup(q,by,song,reason=>{if(token===seq){retry=reason;$('msg').textContent='正在搜索，'+reason+'。'}})
 if(token!==seq)return op.end('abort')
 const out=rankMusic(data[song?'recordings':'release-groups'],q,song,by)
+if(song&&q&&by&&!out.some(r=>r.exact)&&pool){
+ const previous=pool.rows.filter(r=>norm(mainTitle(r.t))===norm(mainTitle(q))&&artistMatch(r,by))
+ if(previous.length)out.unshift(...previous.map(r=>({...r,preview:null,exact:true})))
+}
 op.end('ok',out.length)
 const kept=out.length||!pool?showResults(out,q,op.request_id,by):0
 if(!out.length&&pool?.rows.length&&!kept){refine();$('msg').textContent='全球未找到新匹配，已保留原结果';return}

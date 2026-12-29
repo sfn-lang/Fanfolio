@@ -54,7 +54,7 @@ async function deezer(q){
   releases:[{title:r.album?.title}],link:Number.isSafeInteger(r.id)?'https://www.deezer.com/'+(song?'track':'album')+'/'+r.id:undefined
  })).filter(r=>r.title&&r['artist-credit'][0].name)
  // Only enrich top ambiguous candidates. Don't mistake popularity for a release year.
- if(song&&q.title&&!q.artist){
+ if(song&&q.title&&!q.artist&&!q.rescue){
   const best=rows.filter(r=>matches(r,q)&&Number.isSafeInteger(r.trackId)).sort((a,b)=>b.popularity-a.popularity).slice(0,2)
   await Promise.all(best.map(async r=>{
    try{
@@ -74,6 +74,16 @@ async function resolve(q){
  try{mb=await musicbrainz(q);ok=true}catch(e){failures.mb=/^\d+$/.test(e.message)?e.message:e.name}
  if(pending)await pending
  else if(!mb.some(r=>matches(r,q)))await backup()
+ // An artist's other tracks are not a successful two-field lookup.
+ const exact=r=>matches(r,q)
+ if(q.song&&q.artist&&q.title&&![...mb,...alt].some(exact)){
+  for(const title of q.flex?[q.title,q.artist]:[q.title]){
+   try{
+    const hits=(await deezer({song:true,title,artist:'',rescue:true})).filter(exact)
+    if(hits.length){alt.unshift(...hits);ok=true;break}
+   }catch{failures.rescue='unavailable';break}
+  }
+ }
  if(!q.flex&&alt.length&&q.artist&&alt.some(r=>artistKey(r['artist-credit'][0].name)===artistKey(q.artist))){
   alt=alt.filter(r=>artistKey(r['artist-credit'][0].name)===artistKey(q.artist)||norm(r['artist-credit'][0].name).includes(artistKey(q.artist)))
  }
@@ -108,7 +118,7 @@ export default {async fetch(req,env,ctx){
  }catch{return answer({},400)}
  const bytes=new TextEncoder().encode(JSON.stringify(q).toLowerCase())
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
- const key=url.origin+'/metadata/v6/'+digest
+ const key=url.origin+'/metadata/v7/'+digest
  const cache=caches.default
  const cached=await cache.match(key).catch(()=>null)
  const previous=cached&&await cached.json()
@@ -122,7 +132,9 @@ export default {async fetch(req,env,ctx){
   const data=await job
   if(!data.rows.length&&previous)return answer({...previous,cache:'stale'})
   const body={...data,at:Date.now()}
-  if(data.rows.length)ctx.waitUntil(cache.put(key,Response.json(body,{headers:{'Cache-Control':'public, max-age=604800'}})).catch(()=>{}))
+  const partial=q.song&&q.artist&&q.title&&!data.rows.some(r=>matches(r,q))
+  if(partial&&previous?.rows.some(r=>matches(r,q)))return answer({...previous,cache:'stale'})
+  if(data.rows.length&&!partial)ctx.waitUntil(cache.put(key,Response.json(body,{headers:{'Cache-Control':'public, max-age=604800'}})).catch(()=>{}))
   return answer({...body,cache:'miss'})
  }catch(error){return previous?answer({...previous,cache:'stale'}):answer({failures:error.failures},503)}
 }}

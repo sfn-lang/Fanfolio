@@ -1,5 +1,8 @@
 const {chromium}=require('playwright'),fs=require('fs')
 const cases=[
+ ['love is blind','code kunst','^Love is Blind( \\(Feat|$)','CODE KUNST'],
+ ['swim bts','','^SWIM$','^BTS$'],
+ ['bts swim','','^SWIM$','^BTS$'],
  ['Love is Blind','','^Love is Blind( \\(Feat|$)','CODE KUNST'],
  ['Love is Blind - CODE KUNST','','^Love is Blind( \\(Feat|$)','CODE KUNST'],
  ['CODE KUNST - Love is Blind','','^Love is Blind( \\(Feat|$)','CODE KUNST'],
@@ -12,6 +15,7 @@ const cases=[
  const logs=[]
  try{
  for(const [q,by,title,artist] of cases){
+  if(process.env.DUAL&&logs.length===3)break
   const p=await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
   const cd=await p.context().newCDPSession(p)
   await cd.send('Network.enable')
@@ -32,7 +36,7 @@ const cases=[
   let artMs=null
   if(rank&&rank<=12){
    try{
-    await p.waitForFunction(i=>{const r=pool.rows[i];return r.coverKey&&r.art&&r.preview?.querySelector('img')?.naturalWidth},rank-1,{timeout:12000})
+    await p.waitForFunction(i=>{const r=pool.rows[i];return (r.coverKey||r.featured)&&r.art&&r.preview?.querySelector('img')?.naturalWidth},rank-1,{timeout:12000})
     artMs=Date.now()-start
    }catch{}
   }

@@ -15,6 +15,13 @@ const assert=require('node:assert/strict')
   })
   await p.route('https://coverartarchive.org/**',r=>r.fulfill({path:'preview0.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}}))
   await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('index.html')).href)
+  assert.deepEqual(await p.evaluate(()=>{
+   const row=(title,score)=>({title,score,'artist-credit':[{name:'Code Kunst'}]})
+   const target='Love is Blind (Feat. Jung Kook of BTS)'
+   const rows=[row('Lounge',100),row(target,1)]
+   return [rankMusic(rows,'love is blind',true,'code kunst')[0].title,
+    ...['swim bts','bts swim','love is blind code kunst','code kunst love is blind','love is blind'].map(q=>parseMusic(q,'').title)]
+  }),['Love is Blind (Feat. Jung Kook of BTS)','swim','swim','love is blind','love is blind','love is blind'])
   const checks=await p.evaluate(async()=>{
    const sample=(artist,year)=>({title:'Example (Feat. Guest)', 'artist-credit':[{name:artist}], 'first-release-date':year})
    const rows=[sample('A','2025'),sample('B','2026')]
