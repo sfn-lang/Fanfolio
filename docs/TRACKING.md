@@ -65,3 +65,8 @@
 新增 surface（editor、showcase、preset）与 view_mode（list、gallery）。view_switch 只在用户实际切换时记录；载入已记住的模式不计切换。浏览器存储键 fanfolio.view 与自愿分析分离。受限存储环境退回本次页面内切换。cover_rank_result 表示选中后的发行版优化返回 ok、unchanged 或 error，不含发行 ID、艺人名或关键词。showcase_view 与 preset_apply 对应只读样例和预填页面，不是用户亲手完成。使用 utm_campaign=showcase 及既有渠道白名单。样例页仅对已经同意的浏览器记录事件，不追补历史操作。
 
 验收脚本增加视图切换验证。新旧事件由服务端版本白名单校验，QA 路径与 production 分离。
+
+## Threads 内测
+https://sfn-lang.github.io/Fanfolio/?utm_source=threads&utm_campaign=beta
+
+通过分析授权后，事件记录 threads 渠道与 beta 活动。私有看板渠道选 Threads，支持日期和设备筛选。推广访问计入 page_view，不重复算同款分享 referral_visit。旧版已归入 direct 的记录无法追溯。链接参数被移除时也无法独立归因。

@@ -13,7 +13,7 @@ const analytics=(()=>{
  const enabled=upload&&endpoint.startsWith('https://')
  const uuid=()=>crypto.randomUUID()
  const allowed=(k,list)=>list.includes(params.get(k))?params.get(k):'direct'
- const source=allowed('utm_source',['share','wechat','weibo','xiaohongshu','github','douyin','bilibili'])
+ const source=allowed('utm_source',['share','wechat','weibo','xiaohongshu','github','douyin','bilibili','threads'])
  const campaign=allowed('utm_campaign',['template','launch','beta','portfolio','showcase'])
  const sid=uuid(), activeExperiment='' // enable one reviewed experiment at a time
  let initialized=false,uid=get('uid'),creation=null,completed=false,group='off',seen=new Set()

@@ -19,7 +19,7 @@ const page=(title,body,nonce)=>'<!doctype html><html lang="zh-CN"><meta charset=
 export function login(nonce,failed=false){
  return page('私人看板','<div id="login"><strong>Fanfolio</strong><section><h2>登录私人看板</h2><p>仅供项目所有者查看。制作海报无需登录。</p>'+(failed?'<p class="danger">密码不正确，请重试。</p>':'')+'<form method="post" action="/admin/login"><input type="hidden" name="username" value="owner" autocomplete="username"><label>看板密码<input type="password" required name="password" autocomplete="current-password"></label><button class="primary">登录</button></form></section></div>',nonce)
 }
-const labels={direct:'直接或其他',share:'同款链接',wechat:'微信',weibo:'微博',xiaohongshu:'小红书',github:'GitHub',douyin:'抖音',bilibili:'哔哩哔哩',mobile:'手机宽度',desktop:'桌面宽度'}
+const labels={direct:'直接或其他',share:'同款链接',wechat:'微信',weibo:'微博',xiaohongshu:'小红书',github:'GitHub',douyin:'抖音',bilibili:'哔哩哔哩',threads:'Threads',mobile:'手机宽度',desktop:'桌面宽度'}
 const opts=list=>list.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')
 export function dashboard(nonce){
  return page('制作漏斗',`<header><strong>Fanfolio</strong><form method="post" action="/admin/logout"><button>退出登录</button></form></header>

@@ -8,7 +8,7 @@ const options={
  method:'song album local global text photo cache network demo download copy native fallback link picker group edition slot cover memory batch list gallery',
  status:'ok error abort timeout empty requested copied resolved manual unchanged',
  category:'cover search export layout positive',
- utm_source:'direct share wechat weibo xiaohongshu github douyin bilibili',
+ utm_source:'direct share wechat weibo xiaohongshu github douyin bilibili threads',
  utm_campaign:'direct template launch beta portfolio showcase',device_type:'mobile desktop'
 }
 export function valid(e,now=Date.now(),environment='production'){

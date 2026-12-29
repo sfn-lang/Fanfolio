@@ -1,5 +1,5 @@
 const DAY=86400000
-export const channels=['direct','share','wechat','weibo','xiaohongshu','github','douyin','bilibili']
+export const channels=['direct','share','wechat','weibo','xiaohongshu','github','douyin','bilibili','threads']
 export const devices=['mobile','desktop']
 export function range(url,now=Date.now()){
  const p=url.searchParams

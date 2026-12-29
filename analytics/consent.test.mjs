@@ -6,11 +6,12 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {valid} from './worker.mjs'
 
+for(const [channel,campaign] of [['share','template'],['threads','beta']]){
 const ui={},storage={},sent=[],listeners={}
 const localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]}
 const context={
  crypto,URLSearchParams,AbortSignal,performance,innerWidth:390,k:0,n:9,
- navigator:{language:'zh-CN'},location:new URL('https://sfn-lang.github.io/Fanfolio/?utm_source=share&utm_campaign=template&by=private'),
+ navigator:{language:'zh-CN'},location:new URL('https://sfn-lang.github.io/Fanfolio/?utm_source='+channel+'&utm_campaign='+campaign+'&by=private'),
  localStorage,addEventListener:(key,fn)=>listeners[key]=fn,
  $:key=>ui[key]??={selectedIndex:0},setTimeout:()=>1,clearTimeout(){},
  fetch:async(url,{body})=>{sent.push({url,body});return {ok:sent.length>1,status:sent.length>1?204:503}}
@@ -29,7 +30,8 @@ assert.equal(sent[0].body,sent[1].body)
 assert(!sent[1].body.includes('private'))
 const rows=JSON.parse(sent[1].body)
 assert(rows.every(e=>valid(e)))
-assert.equal(rows.filter(e=>e.name==='referral_visit').length,1)
+assert.equal(rows.filter(e=>e.name==='referral_visit').length,channel==='share'?1:0)
+assert(rows.length&&rows.every(e=>e.utm_source===channel&&e.utm_campaign===campaign))
 await ui.forget.onclick()
 assert(sent[2].url.endsWith('/delete'))
 assert.equal(sent[2].body,rows[0].anonymous_id)
@@ -58,3 +60,5 @@ try{
  fs.rmdirSync(path.join(dir,'private'));fs.rmdirSync(dir)
 }
 console.log('PASS simulated production: opt-in, idempotent retry, deletion, developer exclusion, report fixtures')
+
+}
